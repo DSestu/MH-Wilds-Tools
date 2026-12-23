@@ -2,6 +2,7 @@ import asyncio
 import os
 import pathlib
 import re
+from collections import Counter
 from typing import Callable
 
 import httpx
@@ -18,6 +19,25 @@ HEADLESS = False
 ROOT_URL = "https://mhwilds.kiranico.com"
 CHARMS_API_URL = "https://wilds.mhdb.io/fr/charms"
 ARMOR_API_URL = "https://wilds.mhdb.io/fr/armor"
+WEAPONS_API_URL = "https://wilds.mhdb.io/fr/weapons"
+WEAPON_KINDS = {
+    "great-sword": "LONG_SWORD",
+    "long-sword": "TACHI",
+    "sword-shield": "SHORT_SWORD",
+    "dual-blades": "TWIN_SWORD",
+    "hammer": "HAMMER",
+    "hunting-horn": "WHISTLE",
+    "lance": "LANCE",
+    "gunlance": "GUN_LANCE",
+    "switch-axe": "SLASH_AXE",
+    "charge-blade": "CHARGE_AXE",
+    "insect-glaive": "ROD",
+    "light-bowgun": "LIGHT_BOWGUN",
+    "heavy-bowgun": "HEAVY_BOWGUN",
+    "bow": "BOW",
+}
+# Each Gogma Artian weapon exists in three versions with one name, told apart by affinity
+ARTIAN_FOCUS = {-10: "attaque", 15: "affinité", 0: "élément"}
 ARMOR_KINDS = {
     "head": "Tête",
     "chest": "Torse",
@@ -268,6 +288,34 @@ async def scrape_all_armors() -> None:
         [row for piece in response.json() for row in armor_rows(piece)]
     ).sort(pl.all())
     armor_pieces.write_parquet(os.path.join(repo_path, "data", "armor_pieces.parquet"))
+
+
+def weapon_rows(weapons: list[dict]) -> list[dict]:
+    names = Counter((w["kind"], w["name"]) for w in weapons)
+    return [
+        {
+            "class": WEAPON_KINDS[w["kind"]],
+            "id": w["gameId"],
+            "name": f"{w['name']} ({ARTIAN_FOCUS[w['affinity']]})"
+            if names[w["kind"], w["name"]] > 1
+            else w["name"],
+            "jewels": {str(i): w["slots"].count(i) for i in (1, 2, 3)},
+            "raw": w["damage"]["raw"],
+            "affinity": w["affinity"],
+            "talents": [
+                {"name": s["skill"]["name"], "lvl": s["level"]} for s in w["skills"]
+            ],
+        }
+        for w in weapons
+    ]
+
+
+async def scrape_all_weapons() -> None:
+    # Plain JSON API rather than kiranico, which lost negative affinities
+    response = httpx.get(WEAPONS_API_URL, timeout=60).raise_for_status()
+    pl.DataFrame(weapon_rows(response.json())).sort("class", "id").write_parquet(
+        os.path.join(repo_path, "data", "weapons.parquet")
+    )
 
 
 async def get_all_charms() -> None:

@@ -113,11 +113,90 @@ def test_unknown_talismans_are_reported_and_no_talisman_is_fine(client):
     assert "Talisman" not in [p["slot"] for p in answer["pieces"]]
 
 
-def test_weapon_name_shared_by_two_classes(client):
-    for weapon_class in ("LONG_SWORD", "SHORT_SWORD"):
-        weapon = {"weapon_class": weapon_class, "name": "Épée Esperanza"}
-        answer = client.post("/api/solve", json=body([("Bastion", 1, 1)], weapon))
-        assert answer.status_code == 200
+GOGMA_HORN = {
+    "weapon_class": "WHISTLE",
+    "skills": [
+        {"name": "Écailles superposées", "level": 1},
+        {"name": "Furie du Léviathan", "level": 1},
+    ],
+}
+
+
+def test_rolled_weapon_skills_count_in_the_search(client):
+    wanted = [("Furie du Léviathan", 2, 1)]
+    weapon = GOGMA_HORN | {"name": "Choros onyx (élément)"}
+    build = client.post("/api/solve", json=body(wanted, weapon)).json()
+    total = next(t for t in build["totals"] if t["name"] == "Furie du Léviathan")
+    from_armor = sum(
+        s["level"]
+        for p in build["pieces"][1:]
+        for s in p["skills"]
+        if s["name"] == "Furie du Léviathan"
+    )
+    assert total["level"] == 2
+    assert total["points"] == from_armor + 1
+
+
+SAVED_SET = {
+    "name": "Horn blessure",
+    "weapon": GOGMA_HORN
+    | {"id": 88, "name": "Choros onyx", "jewels": ["Joyau berserk [1]"]},
+    "armor": [
+        {
+            "piece": "Taille",
+            "name": "Ceinture Suja α",
+            "transcended": True,
+            "jewels": [
+                "Joyau flash [1]",
+                "Joyau mycologue [2]",
+                "Joyau adaptation [1]",
+            ],
+        }
+    ],
+    "talisman": {
+        "name": "Talisman inconnu",
+        "random": True,
+        "skills": [{"name": "Contre-attaque", "level": 2}],
+        "slots": [{"type": "weapon", "level": 1}],
+        "jewels": ["Joyau berserk [1]"],
+    },
+}
+
+
+def test_saved_set_keeps_each_jewel_in_its_piece(client):
+    [saved] = client.post("/api/sets", json={"sets": [SAVED_SET]}).json()
+    assert saved["weapon"] == GOGMA_HORN | {"name": "Choros onyx (élément)"}
+    assert saved["build"]["unknown"] == []
+    weapon, waist, talisman = saved["build"]["pieces"]
+    assert waist["name"] == "Ceinture Suja α (Transcendé)"
+    for piece, source in [
+        (weapon, SAVED_SET["weapon"]),
+        (waist, SAVED_SET["armor"][0]),
+        (talisman, SAVED_SET["talisman"]),
+    ]:
+        placed = [s["jewel"]["name"] for s in piece["slots"] if s["jewel"]]
+        assert sorted(placed) == sorted(source["jewels"])
+    check_slots(saved["build"])
+    # The weapon the set gives back is accepted as is by the search
+    request = body([("Bastion", 1, 1)], saved["weapon"])
+    assert client.post("/api/solve", json=request).status_code == 200
+
+
+def test_saved_set_names_what_the_game_data_lacks(client):
+    odd = {
+        "name": "",
+        "weapon": SAVED_SET["weapon"] | {"id": -1, "name": "Arme future"},
+        "armor": [SAVED_SET["armor"][0] | {"name": "Casque futur"}],
+        "talisman": SAVED_SET["talisman"] | {"jewels": ["Joyau futur [1]"]},
+    }
+    [saved] = client.post("/api/sets", json={"sets": [odd]}).json()
+    assert saved["weapon"] is None
+    assert saved["build"]["unknown"] == [
+        "Arme future",
+        "Casque futur",
+        "Joyau futur [1]",
+    ]
+    assert client.post("/api/sets", json={"sets": "texte"}).status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -133,6 +212,7 @@ def test_weapon_name_shared_by_two_classes(client):
         {"weapon": {"weapon_class": "BOW", "name": "Inconnue"}},
         {"gogma": "texte"},
         {"gogma": [{"weapon_class": "BOW"}]},
+        {"weapon": GREAT_SWORD | {"skills": [{"name": "Inexistant", "level": 1}]}},
         {"talents": []},
         {"talents": [{"name": "Inexistant", "target_level": 1, "weight": 1}]},
     ],

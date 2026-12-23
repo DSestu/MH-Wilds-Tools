@@ -2,7 +2,7 @@ import { $, el } from "./dom.js";
 
 const MAX_BYTES = 1_000_000;
 
-// Only what the solver needs, so the request stays small. Throws a message for the user.
+// Only what the server needs, so requests stay small. Throws a message for the user.
 function readGear(text) {
   if (new Blob([text]).size > MAX_BYTES) throw new Error("Ce fichier dépasse 1 Mo.");
   let file;
@@ -30,6 +30,7 @@ function readGear(text) {
         weapon_id: g.weapon_id,
         skill_type: g.skill_type,
       })),
+      sets: hunter.sets ?? [], // Missing from files exported before sets were read
     }));
   } catch {
     throw new Error("Il manque des talismans ou des joyaux dans ce fichier. Exportez-le à nouveau.");
