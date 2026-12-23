@@ -61,6 +61,8 @@ class OptimizationVariables:
     jewel_emplacement_sums_total_armor: Dict[str, Any] = field(default_factory=dict)
     # Total sum of jewel emplacement values for all weapons
     jewel_emplacement_sums_total_weapon: Dict[str, Any] = field(default_factory=dict)
+    # Boolean variables indicating which weapon choice is used, in order
+    use_weapon_booleans: List[Any] = field(default_factory=list)
     # Weapon jewel emplacements brought by the equipped charm, per level
     charm_weapon_slot_sums: Dict[str, Any] = field(default_factory=dict)
     # Integer variables representing jewel usage for each level
@@ -333,88 +335,44 @@ def _process_charms(
         _vars.charm_weapon_slot_sums[lvl] = sum(slot_terms["weapon", lvl])
 
 
-def _set_weapon_talents(
+def _process_weapons(
     model: cp_model.CpModel,
     _vars: OptimizationVariables,
-    weapon: pl.DataFrame,
+    weapon_choices: list[dict],
 ) -> None:
     """
-    Set weapon talents in the constraint programming model.
-
-    This function processes each weapon's talent data, creating integer variables
-    for each talent level and adding constraints to the model to ensure the talent
-    levels are correctly represented. The function also updates the talent list
-    dictionary with these variables.
+    Pick exactly one weapon, and register its talents and jewel emplacements.
 
     Args:
         model: The constraint programming model used for optimization.
         _vars: An instance of OptimizationVariables containing variables for the optimization process.
-        weapon: A DataFrame containing weapon data, including talent names and levels.
+        weapon_choices: Usable weapons, as rows of data/weapons.parquet.
     """
-    for row in weapon.to_dicts():
-        # Extract talent name and level from the current row
-        talent_name = row["talent_name"]
-        talent_lvl = row["talent_lvl"]
+    _vars.use_weapon_booleans = [
+        model.NewBoolVar(f"use_weapon_{i}") for i in range(len(weapon_choices))
+    ]
+    model.AddExactlyOne(_vars.use_weapon_booleans)
+    equipped = list(zip(weapon_choices, _vars.use_weapon_booleans, strict=True))
 
-        # Create an integer variable for the talent level of the weapon
-        var_talent_lvl = model.NewIntVar(
-            lb=1,
-            ub=30,
-            name=f"weapon_talent_{talent_name}_lvl_{talent_lvl}",
-        )
+    points = defaultdict(list)
+    for weapon, is_used in equipped:
+        for talent in weapon["talents"]:
+            points[talent["name"]].append(talent["lvl"] * is_used)
+    for talent_name, terms in points.items():
+        _vars.talent_lists[talent_name].append(sum(terms))
 
-        # Skip processing if the talent level is not defined
-        if not talent_lvl:
-            continue
-
-        # Add a constraint to set the talent level variable to the actual talent level
-        model.Add(var_talent_lvl == talent_lvl)
-
-        # Register the variable in the talent list dictionary
-        if _vars.talent_lists.get(talent_name) is None:
-            _vars.talent_lists[talent_name] = []
-        _vars.talent_lists[talent_name].append(var_talent_lvl)
-
-
-def _create_weapon_jewel_slots(
-    model: cp_model.CpModel,
-    _vars: OptimizationVariables,
-    weapon: pl.DataFrame,
-) -> None:
-    """
-    Create jewel slots for weapons in the constraint programming model.
-
-    This function iterates over the jewel levels for a given weapon, creating integer
-    variables for each jewel level and adding constraints to the model to ensure the
-    jewel levels are correctly represented. The function also updates the jewel
-    emplacement sums total for the weapon with these variables.
-
-    Args:
-        model: The constraint programming model used for optimization.
-        _vars: An instance of OptimizationVariables containing variables for the optimization process.
-        weapon: A DataFrame containing weapon data, including jewel levels.
-    """
-    row = weapon.to_dicts()[0]
-    # Iterate over jewel levels from 1 to 3
     for i in range(1, 4):
         lvl = f"lvl{i}"
-
-        # Create an integer variable for the jewel emplacement sums for the current level
-        var_jewel_emplacement_sums = model.NewIntVar(
-            lb=0,
-            ub=30,
-            name=f"jewel_emplacement_sums_{lvl}_from_weapon",
+        # Weapon emplacements, plus those of the equipped charm
+        total = model.NewIntVar(
+            lb=0, ub=30, name=f"jewel_emplacement_sums_{lvl}_from_weapon"
         )
-
-        # Add a constraint to set the jewel emplacement sums variable to the actual jewel level from the weapon,
-        # plus the weapon emplacements of the equipped charm
         model.Add(
-            var_jewel_emplacement_sums
-            == row[f"jewel_{lvl}"] + _vars.charm_weapon_slot_sums[lvl]
+            total
+            == sum(weapon["jewels"][str(i)] * is_used for weapon, is_used in equipped)
+            + _vars.charm_weapon_slot_sums[lvl]
         )
-
-        # Register the variable in the jewel emplacement sums total for the weapon
-        _vars.jewel_emplacement_sums_total_weapon[lvl] = var_jewel_emplacement_sums
+        _vars.jewel_emplacement_sums_total_weapon[lvl] = total
 
 
 def _register_jewel_usage(
@@ -812,23 +770,26 @@ def _create_objective_function(
             if objective_lvl == -1:
                 continue
             abs_diff = model.NewIntVar(name=f"abs_diff_{talent_name}", lb=0, ub=100)
-            model.AddAbsEquality(abs_diff, talent_var - objective_lvl)
+            # AddAbsEquality mishandles the constant in ortools 9.12: it made the target a hard minimum
+            model.AddMaxEquality(
+                abs_diff, [talent_var - objective_lvl, objective_lvl - talent_var]
+            )
             abs_diff_vars.append(abs_diff * 10 ** wanted_talents[talent_name])
 
-    model.maximize(
-        sum(
-            [
-                talent_objective * 10**9,
-                -sum(abs_diff_vars) * 10**9,
-                sum(maximize_nb_of_free_jewels) * 10**3,
-                nb_of_talents,
-            ]
-        )
+    score = sum(
+        [
+            talent_objective * 10**9,
+            -sum(abs_diff_vars) * 10**9,
+            sum(maximize_nb_of_free_jewels) * 10**3,
+            nb_of_talents,
+        ]
     )
+    # Doubled so that preferring the first weapon only settles ties
+    model.maximize(2 * score + _vars.use_weapon_booleans[0])
 
 
 def solve(
-    weapon_dict: dict,
+    weapon_choices: list[dict],
     talent_list: list[dict],
     charms: pl.DataFrame | None = None,
     jewel_stock: dict[str, int] | None = None,
@@ -837,7 +798,7 @@ def solve(
     Solve the armor optimization problem using constraint programming.
 
     Args:
-        weapon_dict: Dictionary containing weapon information including name and jewel slots
+        weapon_choices: Usable weapons with their jewel slots and talents. The first wins ties
         talent_list: List of dictionaries containing talent requirements with weights and target levels
         charms: Usable charms, as built by owned_gear.load_charms (None = all the game's charms)
         jewel_stock: Usable jewels and their counts (None = no limit)
@@ -845,8 +806,6 @@ def solve(
     Returns:
         Dictionary containing the optimal solution with armor pieces, charm, weapon, and jewels
     """
-    weapon_name = weapon_dict["name"]
-
     # Transform talent list into more usable dictionaries
     wanted_talents = {item["name"]: item["weight"] for item in talent_list}
     wanted_talents_objective = {
@@ -861,23 +820,6 @@ def solve(
 
     # Get unique type of armor pieces
     gear_types = armor["piece"].unique().sort().to_list()
-    # Get weapon data
-    weapon = (
-        # Some names exist in several classes ("Épée Esperanza")
-        weapons.filter(
-            pl.col("name") == weapon_name, pl.col("class") == weapon_dict["class"]
-        )
-        .explode("talents")
-        .select(
-            "name",
-            *[
-                pl.col("jewels").struct.field(str(i)).alias(f"jewel_lvl{i}")
-                for i in range(4)
-            ],
-            pl.col("talents").struct.field("name").alias("talent_name"),
-            pl.col("talents").struct.field("lvl").alias("talent_lvl"),
-        )
-    )
     # Get jewels data
     all_jewels = jewels.explode("jewel_talent_list").select(
         pl.col("name").alias("jewel_name"),
@@ -939,11 +881,8 @@ def solve(
         model=model, _vars=_vars, gear_types=[*gear_types, "Talisman"]
     )
 
-    # Add constraints related to the usage of weapon and the talent levels inherited from the weapon
-    _set_weapon_talents(model=model, _vars=_vars, weapon=weapon)
-
-    # Create variables that symbolizes the total number of weapon jewels
-    _create_weapon_jewel_slots(model=model, _vars=_vars, weapon=weapon)
+    # Add constraints related to the usage of weapons, their talents and their jewel emplacements
+    _process_weapons(model=model, _vars=_vars, weapon_choices=weapon_choices)
 
     # Jewels
     limit_jewels = jewel_stock is not None
@@ -1034,9 +973,15 @@ def solve(
     # Parse solution in a dictionnary
     solution = {
         "jewels": {},
-        "weapon": weapon.to_dicts()[0]["name"],
+        "weapon": next(
+            weapon
+            for weapon, var in zip(
+                weapon_choices, _vars.use_weapon_booleans, strict=True
+            )
+            if solver.value(var) == 1
+        ),
         "optimal": status == cp_model.OPTIMAL,
-        "score": int(solver.objective_value),
+        "score": round(solver.objective_value) // 2,
     }
     for gear_type, var_dict in _vars.use_armor_piece_booleans.items():
         for name, var in var_dict.items():
@@ -1060,4 +1005,4 @@ if __name__ == "__main__":
         {"name": "Tyrannie du Gore Magala", "target_level": 2, "weight": 1},
         {"name": "Volonté de l'Anjanath tonnerre", "target_level": 2, "weight": 1},
     ]
-    print(solve(weapon_name, talent_list))
+    print(solve([weapon_name], talent_list))

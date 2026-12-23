@@ -1,0 +1,1294 @@
+{
+ "weapons": {
+  "LONG_SWORD": {
+   "name": "Ostrak oublié",
+   "focus": {
+    "86": "attaque",
+    "87": "affinité",
+    "88": "élément"
+   }
+  },
+  "SHORT_SWORD": {
+   "name": "Kyrie Verd",
+   "focus": {
+    "94": "attaque",
+    "95": "affinité",
+    "96": "élément"
+   }
+  },
+  "TWIN_SWORD": {
+   "name": "Pique d'éternité",
+   "focus": {
+    "89": "attaque",
+    "90": "affinité",
+    "91": "élément"
+   }
+  },
+  "TACHI": {
+   "name": "Hamus du bourreau",
+   "focus": {
+    "90": "attaque",
+    "91": "affinité",
+    "98": "élément"
+   }
+  },
+  "HAMMER": {
+   "name": "Geôle d'admonition",
+   "focus": {
+    "85": "attaque",
+    "86": "affinité",
+    "87": "élément"
+   }
+  },
+  "WHISTLE": {
+   "name": "Choros onyx",
+   "focus": {
+    "85": "attaque",
+    "86": "affinité",
+    "87": "élément"
+   }
+  },
+  "LANCE": {
+   "name": "Lance de l'éther",
+   "focus": {
+    "84": "attaque",
+    "85": "affinité",
+    "86": "élément"
+   }
+  },
+  "GUN_LANCE": {
+   "name": "Présage clairvoyant",
+   "focus": {
+    "83": "attaque",
+    "84": "affinité",
+    "85": "élément"
+   }
+  },
+  "SLASH_AXE": {
+   "name": "Règne malfaisant",
+   "focus": {
+    "79": "attaque",
+    "80": "affinité",
+    "81": "élément"
+   }
+  },
+  "CHARGE_AXE": {
+   "name": "Abysse promise",
+   "focus": {
+    "84": "attaque",
+    "85": "affinité",
+    "86": "élément"
+   }
+  },
+  "ROD": {
+   "name": "Larmes des limbes",
+   "focus": {
+    "85": "attaque",
+    "86": "affinité",
+    "87": "élément"
+   }
+  },
+  "BOW": {
+   "name": "Ange calamiteux",
+   "focus": {
+    "90": "attaque",
+    "91": "affinité",
+    "98": "élément"
+   }
+  },
+  "HEAVY_BOWGUN": {
+   "name": "Hels frémissant",
+   "focus": {
+    "79": "attaque",
+    "80": "affinité",
+    "81": "élément"
+   }
+  },
+  "LIGHT_BOWGUN": {
+   "name": "Agonie épineuse",
+   "focus": {
+    "85": "attaque",
+    "86": "affinité",
+    "87": "élément"
+   }
+  }
+ },
+ "skills": {
+  "1": [
+   "Puissance du Doshaguma",
+   "Alerte Neopteron"
+  ],
+  "2": [
+   "Puissance du Doshaguma",
+   "Camouflage Neopteron"
+  ],
+  "3": [
+   "Puissance du Doshaguma",
+   "Cuir souple"
+  ],
+  "4": [
+   "Puissance du Doshaguma",
+   "Douceur du cuir"
+  ],
+  "5": [
+   "Puissance du Doshaguma",
+   "Maîtrise des écailles"
+  ],
+  "7": [
+   "Puissance du Doshaguma",
+   "Écailles superposées"
+  ],
+  "8": [
+   "Puissance du Doshaguma",
+   "Pelage de renforcement"
+  ],
+  "9": [
+   "Puissance du Doshaguma",
+   "Pelage attrayant"
+  ],
+  "10": [
+   "Puissance du Doshaguma",
+   "Faveur du seigneur"
+  ],
+  "11": [
+   "Puissance du Doshaguma",
+   "Rage supérieure"
+  ],
+  "12": [
+   "Puissance du Doshaguma",
+   "Pouls du Gardien"
+  ],
+  "13": [
+   "Puissance du Doshaguma",
+   "Protection du Gardien"
+  ],
+  "14": [
+   "Puissance du Doshaguma",
+   "Sagesse transmise"
+  ],
+  "16": [
+   "Puissance du Doshaguma",
+   "Âme du seigneur"
+  ],
+  "17": [
+   "Éclat du Rathalos",
+   "Alerte Neopteron"
+  ],
+  "18": [
+   "Éclat du Rathalos",
+   "Camouflage Neopteron"
+  ],
+  "19": [
+   "Éclat du Rathalos",
+   "Cuir souple"
+  ],
+  "20": [
+   "Éclat du Rathalos",
+   "Douceur du cuir"
+  ],
+  "21": [
+   "Éclat du Rathalos",
+   "Maîtrise des écailles"
+  ],
+  "22": [
+   "Éclat du Rathalos",
+   "Écailles superposées"
+  ],
+  "23": [
+   "Éclat du Rathalos",
+   "Pelage de renforcement"
+  ],
+  "24": [
+   "Éclat du Rathalos",
+   "Pelage attrayant"
+  ],
+  "25": [
+   "Éclat du Rathalos",
+   "Faveur du seigneur"
+  ],
+  "26": [
+   "Éclat du Rathalos",
+   "Rage supérieure"
+  ],
+  "27": [
+   "Éclat du Rathalos",
+   "Pouls du Gardien"
+  ],
+  "28": [
+   "Éclat du Rathalos",
+   "Protection du Gardien"
+  ],
+  "29": [
+   "Éclat du Rathalos",
+   "Sagesse transmise"
+  ],
+  "31": [
+   "Éclat du Rathalos",
+   "Âme du seigneur"
+  ],
+  "32": [
+   "Vigueur du Xu Wu",
+   "Alerte Neopteron"
+  ],
+  "33": [
+   "Vigueur du Xu Wu",
+   "Camouflage Neopteron"
+  ],
+  "34": [
+   "Vigueur du Xu Wu",
+   "Cuir souple"
+  ],
+  "35": [
+   "Vigueur du Xu Wu",
+   "Douceur du cuir"
+  ],
+  "36": [
+   "Vigueur du Xu Wu",
+   "Maîtrise des écailles"
+  ],
+  "37": [
+   "Vigueur du Xu Wu",
+   "Écailles superposées"
+  ],
+  "38": [
+   "Vigueur du Xu Wu",
+   "Pelage de renforcement"
+  ],
+  "39": [
+   "Vigueur du Xu Wu",
+   "Pelage attrayant"
+  ],
+  "40": [
+   "Vigueur du Xu Wu",
+   "Faveur du seigneur"
+  ],
+  "41": [
+   "Vigueur du Xu Wu",
+   "Rage supérieure"
+  ],
+  "42": [
+   "Vigueur du Xu Wu",
+   "Pouls du Gardien"
+  ],
+  "43": [
+   "Vigueur du Xu Wu",
+   "Protection du Gardien"
+  ],
+  "44": [
+   "Vigueur du Xu Wu",
+   "Sagesse transmise"
+  ],
+  "46": [
+   "Vigueur du Xu Wu",
+   "Âme du seigneur"
+  ],
+  "47": [
+   "Protection du Gravios",
+   "Alerte Neopteron"
+  ],
+  "48": [
+   "Protection du Gravios",
+   "Camouflage Neopteron"
+  ],
+  "49": [
+   "Protection du Gravios",
+   "Cuir souple"
+  ],
+  "50": [
+   "Protection du Gravios",
+   "Douceur du cuir"
+  ],
+  "51": [
+   "Protection du Gravios",
+   "Maîtrise des écailles"
+  ],
+  "52": [
+   "Protection du Gravios",
+   "Écailles superposées"
+  ],
+  "53": [
+   "Protection du Gravios",
+   "Pelage de renforcement"
+  ],
+  "54": [
+   "Protection du Gravios",
+   "Pelage attrayant"
+  ],
+  "55": [
+   "Protection du Gravios",
+   "Faveur du seigneur"
+  ],
+  "56": [
+   "Protection du Gravios",
+   "Rage supérieure"
+  ],
+  "57": [
+   "Protection du Gravios",
+   "Pouls du Gardien"
+  ],
+  "58": [
+   "Protection du Gravios",
+   "Protection du Gardien"
+  ],
+  "59": [
+   "Protection du Gravios",
+   "Sagesse transmise"
+  ],
+  "61": [
+   "Protection du Gravios",
+   "Âme du seigneur"
+  ],
+  "62": [
+   "Esprit du Blangonga",
+   "Alerte Neopteron"
+  ],
+  "63": [
+   "Esprit du Blangonga",
+   "Camouflage Neopteron"
+  ],
+  "64": [
+   "Esprit du Blangonga",
+   "Cuir souple"
+  ],
+  "65": [
+   "Esprit du Blangonga",
+   "Douceur du cuir"
+  ],
+  "66": [
+   "Esprit du Blangonga",
+   "Maîtrise des écailles"
+  ],
+  "67": [
+   "Esprit du Blangonga",
+   "Écailles superposées"
+  ],
+  "68": [
+   "Esprit du Blangonga",
+   "Pelage de renforcement"
+  ],
+  "69": [
+   "Esprit du Blangonga",
+   "Pelage attrayant"
+  ],
+  "70": [
+   "Esprit du Blangonga",
+   "Faveur du seigneur"
+  ],
+  "71": [
+   "Esprit du Blangonga",
+   "Rage supérieure"
+  ],
+  "72": [
+   "Esprit du Blangonga",
+   "Pouls du Gardien"
+  ],
+  "73": [
+   "Esprit du Blangonga",
+   "Protection du Gardien"
+  ],
+  "74": [
+   "Esprit du Blangonga",
+   "Sagesse transmise"
+  ],
+  "76": [
+   "Esprit du Blangonga",
+   "Âme du seigneur"
+  ],
+  "77": [
+   "Pouvoir de l'Odogaron désastre",
+   "Alerte Neopteron"
+  ],
+  "78": [
+   "Pouvoir de l'Odogaron désastre",
+   "Camouflage Neopteron"
+  ],
+  "79": [
+   "Pouvoir de l'Odogaron désastre",
+   "Cuir souple"
+  ],
+  "80": [
+   "Pouvoir de l'Odogaron désastre",
+   "Douceur du cuir"
+  ],
+  "81": [
+   "Pouvoir de l'Odogaron désastre",
+   "Maîtrise des écailles"
+  ],
+  "82": [
+   "Pouvoir de l'Odogaron désastre",
+   "Écailles superposées"
+  ],
+  "83": [
+   "Pouvoir de l'Odogaron désastre",
+   "Pelage de renforcement"
+  ],
+  "84": [
+   "Pouvoir de l'Odogaron désastre",
+   "Pelage attrayant"
+  ],
+  "85": [
+   "Pouvoir de l'Odogaron désastre",
+   "Faveur du seigneur"
+  ],
+  "86": [
+   "Pouvoir de l'Odogaron désastre",
+   "Rage supérieure"
+  ],
+  "87": [
+   "Pouvoir de l'Odogaron désastre",
+   "Pouls du Gardien"
+  ],
+  "88": [
+   "Pouvoir de l'Odogaron désastre",
+   "Protection du Gardien"
+  ],
+  "89": [
+   "Pouvoir de l'Odogaron désastre",
+   "Sagesse transmise"
+  ],
+  "91": [
+   "Pouvoir de l'Odogaron désastre",
+   "Âme du seigneur"
+  ],
+  "92": [
+   "Volonté de l'Anjanath tonnerre",
+   "Alerte Neopteron"
+  ],
+  "93": [
+   "Volonté de l'Anjanath tonnerre",
+   "Camouflage Neopteron"
+  ],
+  "94": [
+   "Volonté de l'Anjanath tonnerre",
+   "Cuir souple"
+  ],
+  "95": [
+   "Volonté de l'Anjanath tonnerre",
+   "Douceur du cuir"
+  ],
+  "96": [
+   "Volonté de l'Anjanath tonnerre",
+   "Maîtrise des écailles"
+  ],
+  "97": [
+   "Volonté de l'Anjanath tonnerre",
+   "Écailles superposées"
+  ],
+  "98": [
+   "Volonté de l'Anjanath tonnerre",
+   "Pelage de renforcement"
+  ],
+  "99": [
+   "Volonté de l'Anjanath tonnerre",
+   "Pelage attrayant"
+  ],
+  "100": [
+   "Volonté de l'Anjanath tonnerre",
+   "Faveur du seigneur"
+  ],
+  "101": [
+   "Volonté de l'Anjanath tonnerre",
+   "Rage supérieure"
+  ],
+  "102": [
+   "Volonté de l'Anjanath tonnerre",
+   "Pouls du Gardien"
+  ],
+  "103": [
+   "Volonté de l'Anjanath tonnerre",
+   "Protection du Gardien"
+  ],
+  "104": [
+   "Volonté de l'Anjanath tonnerre",
+   "Sagesse transmise"
+  ],
+  "106": [
+   "Volonté de l'Anjanath tonnerre",
+   "Âme du seigneur"
+  ],
+  "107": [
+   "Couverture de l'Uth Duna",
+   "Alerte Neopteron"
+  ],
+  "108": [
+   "Couverture de l'Uth Duna",
+   "Camouflage Neopteron"
+  ],
+  "109": [
+   "Couverture de l'Uth Duna",
+   "Cuir souple"
+  ],
+  "110": [
+   "Couverture de l'Uth Duna",
+   "Douceur du cuir"
+  ],
+  "111": [
+   "Couverture de l'Uth Duna",
+   "Maîtrise des écailles"
+  ],
+  "112": [
+   "Couverture de l'Uth Duna",
+   "Écailles superposées"
+  ],
+  "113": [
+   "Couverture de l'Uth Duna",
+   "Pelage de renforcement"
+  ],
+  "114": [
+   "Couverture de l'Uth Duna",
+   "Pelage attrayant"
+  ],
+  "115": [
+   "Couverture de l'Uth Duna",
+   "Faveur du seigneur"
+  ],
+  "116": [
+   "Couverture de l'Uth Duna",
+   "Rage supérieure"
+  ],
+  "117": [
+   "Couverture de l'Uth Duna",
+   "Pouls du Gardien"
+  ],
+  "118": [
+   "Couverture de l'Uth Duna",
+   "Protection du Gardien"
+  ],
+  "119": [
+   "Couverture de l'Uth Duna",
+   "Sagesse transmise"
+  ],
+  "121": [
+   "Couverture de l'Uth Duna",
+   "Âme du seigneur"
+  ],
+  "122": [
+   "Tension du Rey Dau",
+   "Alerte Neopteron"
+  ],
+  "123": [
+   "Tension du Rey Dau",
+   "Camouflage Neopteron"
+  ],
+  "124": [
+   "Tension du Rey Dau",
+   "Cuir souple"
+  ],
+  "125": [
+   "Tension du Rey Dau",
+   "Douceur du cuir"
+  ],
+  "126": [
+   "Tension du Rey Dau",
+   "Maîtrise des écailles"
+  ],
+  "127": [
+   "Tension du Rey Dau",
+   "Écailles superposées"
+  ],
+  "128": [
+   "Tension du Rey Dau",
+   "Pelage de renforcement"
+  ],
+  "129": [
+   "Tension du Rey Dau",
+   "Pelage attrayant"
+  ],
+  "130": [
+   "Tension du Rey Dau",
+   "Faveur du seigneur"
+  ],
+  "131": [
+   "Tension du Rey Dau",
+   "Rage supérieure"
+  ],
+  "132": [
+   "Tension du Rey Dau",
+   "Pouls du Gardien"
+  ],
+  "133": [
+   "Tension du Rey Dau",
+   "Protection du Gardien"
+  ],
+  "134": [
+   "Tension du Rey Dau",
+   "Sagesse transmise"
+  ],
+  "136": [
+   "Tension du Rey Dau",
+   "Âme du seigneur"
+  ],
+  "137": [
+   "Mutinerie du Nu Udra",
+   "Alerte Neopteron"
+  ],
+  "138": [
+   "Mutinerie du Nu Udra",
+   "Camouflage Neopteron"
+  ],
+  "139": [
+   "Mutinerie du Nu Udra",
+   "Cuir souple"
+  ],
+  "140": [
+   "Mutinerie du Nu Udra",
+   "Douceur du cuir"
+  ],
+  "141": [
+   "Mutinerie du Nu Udra",
+   "Maîtrise des écailles"
+  ],
+  "142": [
+   "Mutinerie du Nu Udra",
+   "Écailles superposées"
+  ],
+  "143": [
+   "Mutinerie du Nu Udra",
+   "Pelage de renforcement"
+  ],
+  "144": [
+   "Mutinerie du Nu Udra",
+   "Pelage attrayant"
+  ],
+  "145": [
+   "Mutinerie du Nu Udra",
+   "Faveur du seigneur"
+  ],
+  "146": [
+   "Mutinerie du Nu Udra",
+   "Rage supérieure"
+  ],
+  "147": [
+   "Mutinerie du Nu Udra",
+   "Pouls du Gardien"
+  ],
+  "148": [
+   "Mutinerie du Nu Udra",
+   "Protection du Gardien"
+  ],
+  "149": [
+   "Mutinerie du Nu Udra",
+   "Sagesse transmise"
+  ],
+  "151": [
+   "Mutinerie du Nu Udra",
+   "Âme du seigneur"
+  ],
+  "152": [
+   "Révolte du Jin Dahaad",
+   "Alerte Neopteron"
+  ],
+  "153": [
+   "Révolte du Jin Dahaad",
+   "Camouflage Neopteron"
+  ],
+  "154": [
+   "Révolte du Jin Dahaad",
+   "Cuir souple"
+  ],
+  "155": [
+   "Révolte du Jin Dahaad",
+   "Douceur du cuir"
+  ],
+  "156": [
+   "Révolte du Jin Dahaad",
+   "Maîtrise des écailles"
+  ],
+  "157": [
+   "Révolte du Jin Dahaad",
+   "Écailles superposées"
+  ],
+  "158": [
+   "Révolte du Jin Dahaad",
+   "Pelage de renforcement"
+  ],
+  "159": [
+   "Révolte du Jin Dahaad",
+   "Pelage attrayant"
+  ],
+  "160": [
+   "Révolte du Jin Dahaad",
+   "Faveur du seigneur"
+  ],
+  "161": [
+   "Révolte du Jin Dahaad",
+   "Rage supérieure"
+  ],
+  "162": [
+   "Révolte du Jin Dahaad",
+   "Pouls du Gardien"
+  ],
+  "163": [
+   "Révolte du Jin Dahaad",
+   "Protection du Gardien"
+  ],
+  "164": [
+   "Révolte du Jin Dahaad",
+   "Sagesse transmise"
+  ],
+  "166": [
+   "Révolte du Jin Dahaad",
+   "Âme du seigneur"
+  ],
+  "167": [
+   "Tyrannie du Gore Magala",
+   "Alerte Neopteron"
+  ],
+  "168": [
+   "Tyrannie du Gore Magala",
+   "Camouflage Neopteron"
+  ],
+  "169": [
+   "Tyrannie du Gore Magala",
+   "Cuir souple"
+  ],
+  "170": [
+   "Tyrannie du Gore Magala",
+   "Douceur du cuir"
+  ],
+  "171": [
+   "Tyrannie du Gore Magala",
+   "Maîtrise des écailles"
+  ],
+  "172": [
+   "Tyrannie du Gore Magala",
+   "Écailles superposées"
+  ],
+  "173": [
+   "Tyrannie du Gore Magala",
+   "Pelage de renforcement"
+  ],
+  "174": [
+   "Tyrannie du Gore Magala",
+   "Pelage attrayant"
+  ],
+  "175": [
+   "Tyrannie du Gore Magala",
+   "Faveur du seigneur"
+  ],
+  "176": [
+   "Tyrannie du Gore Magala",
+   "Rage supérieure"
+  ],
+  "177": [
+   "Tyrannie du Gore Magala",
+   "Pouls du Gardien"
+  ],
+  "178": [
+   "Tyrannie du Gore Magala",
+   "Protection du Gardien"
+  ],
+  "179": [
+   "Tyrannie du Gore Magala",
+   "Sagesse transmise"
+  ],
+  "181": [
+   "Tyrannie du Gore Magala",
+   "Âme du seigneur"
+  ],
+  "182": [
+   "Appétit de l'Arkveld",
+   "Alerte Neopteron"
+  ],
+  "183": [
+   "Appétit de l'Arkveld",
+   "Camouflage Neopteron"
+  ],
+  "184": [
+   "Appétit de l'Arkveld",
+   "Cuir souple"
+  ],
+  "185": [
+   "Appétit de l'Arkveld",
+   "Douceur du cuir"
+  ],
+  "186": [
+   "Appétit de l'Arkveld",
+   "Maîtrise des écailles"
+  ],
+  "187": [
+   "Appétit de l'Arkveld",
+   "Écailles superposées"
+  ],
+  "188": [
+   "Appétit de l'Arkveld",
+   "Pelage de renforcement"
+  ],
+  "189": [
+   "Appétit de l'Arkveld",
+   "Pelage attrayant"
+  ],
+  "190": [
+   "Appétit de l'Arkveld",
+   "Faveur du seigneur"
+  ],
+  "191": [
+   "Appétit de l'Arkveld",
+   "Rage supérieure"
+  ],
+  "192": [
+   "Appétit de l'Arkveld",
+   "Pouls du Gardien"
+  ],
+  "193": [
+   "Appétit de l'Arkveld",
+   "Protection du Gardien"
+  ],
+  "194": [
+   "Appétit de l'Arkveld",
+   "Sagesse transmise"
+  ],
+  "196": [
+   "Appétit de l'Arkveld",
+   "Âme du seigneur"
+  ],
+  "197": [
+   "Vitalité de l'Arkveld Gardien",
+   "Alerte Neopteron"
+  ],
+  "198": [
+   "Vitalité de l'Arkveld Gardien",
+   "Camouflage Neopteron"
+  ],
+  "199": [
+   "Vitalité de l'Arkveld Gardien",
+   "Cuir souple"
+  ],
+  "200": [
+   "Vitalité de l'Arkveld Gardien",
+   "Douceur du cuir"
+  ],
+  "201": [
+   "Vitalité de l'Arkveld Gardien",
+   "Maîtrise des écailles"
+  ],
+  "202": [
+   "Vitalité de l'Arkveld Gardien",
+   "Écailles superposées"
+  ],
+  "203": [
+   "Vitalité de l'Arkveld Gardien",
+   "Pelage de renforcement"
+  ],
+  "204": [
+   "Vitalité de l'Arkveld Gardien",
+   "Pelage attrayant"
+  ],
+  "205": [
+   "Vitalité de l'Arkveld Gardien",
+   "Faveur du seigneur"
+  ],
+  "206": [
+   "Vitalité de l'Arkveld Gardien",
+   "Rage supérieure"
+  ],
+  "207": [
+   "Vitalité de l'Arkveld Gardien",
+   "Pouls du Gardien"
+  ],
+  "208": [
+   "Vitalité de l'Arkveld Gardien",
+   "Protection du Gardien"
+  ],
+  "209": [
+   "Vitalité de l'Arkveld Gardien",
+   "Sagesse transmise"
+  ],
+  "211": [
+   "Vitalité de l'Arkveld Gardien",
+   "Âme du seigneur"
+  ],
+  "212": [
+   "Prouesse du Mizutsune",
+   "Alerte Neopteron"
+  ],
+  "213": [
+   "Prouesse du Mizutsune",
+   "Camouflage Neopteron"
+  ],
+  "214": [
+   "Prouesse du Mizutsune",
+   "Cuir souple"
+  ],
+  "215": [
+   "Prouesse du Mizutsune",
+   "Douceur du cuir"
+  ],
+  "216": [
+   "Prouesse du Mizutsune",
+   "Maîtrise des écailles"
+  ],
+  "217": [
+   "Prouesse du Mizutsune",
+   "Écailles superposées"
+  ],
+  "218": [
+   "Prouesse du Mizutsune",
+   "Pelage de renforcement"
+  ],
+  "219": [
+   "Prouesse du Mizutsune",
+   "Pelage attrayant"
+  ],
+  "220": [
+   "Prouesse du Mizutsune",
+   "Faveur du seigneur"
+  ],
+  "221": [
+   "Prouesse du Mizutsune",
+   "Rage supérieure"
+  ],
+  "222": [
+   "Prouesse du Mizutsune",
+   "Pouls du Gardien"
+  ],
+  "223": [
+   "Prouesse du Mizutsune",
+   "Protection du Gardien"
+  ],
+  "224": [
+   "Prouesse du Mizutsune",
+   "Sagesse transmise"
+  ],
+  "226": [
+   "Prouesse du Mizutsune",
+   "Âme du seigneur"
+  ],
+  "227": [
+   "Pouls du Zoh Shia",
+   "Alerte Neopteron"
+  ],
+  "228": [
+   "Pouls du Zoh Shia",
+   "Camouflage Neopteron"
+  ],
+  "229": [
+   "Pouls du Zoh Shia",
+   "Cuir souple"
+  ],
+  "230": [
+   "Pouls du Zoh Shia",
+   "Douceur du cuir"
+  ],
+  "231": [
+   "Pouls du Zoh Shia",
+   "Maîtrise des écailles"
+  ],
+  "232": [
+   "Pouls du Zoh Shia",
+   "Écailles superposées"
+  ],
+  "233": [
+   "Pouls du Zoh Shia",
+   "Pelage de renforcement"
+  ],
+  "234": [
+   "Pouls du Zoh Shia",
+   "Pelage attrayant"
+  ],
+  "235": [
+   "Pouls du Zoh Shia",
+   "Faveur du seigneur"
+  ],
+  "236": [
+   "Pouls du Zoh Shia",
+   "Rage supérieure"
+  ],
+  "237": [
+   "Pouls du Zoh Shia",
+   "Pouls du Gardien"
+  ],
+  "238": [
+   "Pouls du Zoh Shia",
+   "Protection du Gardien"
+  ],
+  "239": [
+   "Pouls du Zoh Shia",
+   "Sagesse transmise"
+  ],
+  "241": [
+   "Pouls du Zoh Shia",
+   "Âme du seigneur"
+  ],
+  "242": [
+   "Furie du Léviathan",
+   "Alerte Neopteron"
+  ],
+  "243": [
+   "Furie du Léviathan",
+   "Camouflage Neopteron"
+  ],
+  "244": [
+   "Furie du Léviathan",
+   "Cuir souple"
+  ],
+  "245": [
+   "Furie du Léviathan",
+   "Douceur du cuir"
+  ],
+  "246": [
+   "Furie du Léviathan",
+   "Maîtrise des écailles"
+  ],
+  "247": [
+   "Furie du Léviathan",
+   "Écailles superposées"
+  ],
+  "248": [
+   "Furie du Léviathan",
+   "Pelage de renforcement"
+  ],
+  "249": [
+   "Furie du Léviathan",
+   "Pelage attrayant"
+  ],
+  "250": [
+   "Furie du Léviathan",
+   "Faveur du seigneur"
+  ],
+  "251": [
+   "Furie du Léviathan",
+   "Rage supérieure"
+  ],
+  "252": [
+   "Furie du Léviathan",
+   "Pouls du Gardien"
+  ],
+  "253": [
+   "Furie du Léviathan",
+   "Protection du Gardien"
+  ],
+  "254": [
+   "Furie du Léviathan",
+   "Sagesse transmise"
+  ],
+  "256": [
+   "Furie du Léviathan",
+   "Âme du seigneur"
+  ],
+  "257": [
+   "Ténacité du Seregios",
+   "Alerte Neopteron"
+  ],
+  "258": [
+   "Ténacité du Seregios",
+   "Camouflage Neopteron"
+  ],
+  "259": [
+   "Ténacité du Seregios",
+   "Cuir souple"
+  ],
+  "260": [
+   "Ténacité du Seregios",
+   "Douceur du cuir"
+  ],
+  "261": [
+   "Ténacité du Seregios",
+   "Maîtrise des écailles"
+  ],
+  "262": [
+   "Ténacité du Seregios",
+   "Écailles superposées"
+  ],
+  "263": [
+   "Ténacité du Seregios",
+   "Pelage de renforcement"
+  ],
+  "264": [
+   "Ténacité du Seregios",
+   "Pelage attrayant"
+  ],
+  "265": [
+   "Ténacité du Seregios",
+   "Faveur du seigneur"
+  ],
+  "266": [
+   "Ténacité du Seregios",
+   "Rage supérieure"
+  ],
+  "267": [
+   "Ténacité du Seregios",
+   "Pouls du Gardien"
+  ],
+  "268": [
+   "Ténacité du Seregios",
+   "Protection du Gardien"
+  ],
+  "269": [
+   "Ténacité du Seregios",
+   "Sagesse transmise"
+  ],
+  "271": [
+   "Ténacité du Seregios",
+   "Âme du seigneur"
+  ],
+  "272": [
+   "Gogmapocalypse",
+   "Alerte Neopteron"
+  ],
+  "273": [
+   "Gogmapocalypse",
+   "Camouflage Neopteron"
+  ],
+  "274": [
+   "Gogmapocalypse",
+   "Cuir souple"
+  ],
+  "275": [
+   "Gogmapocalypse",
+   "Douceur du cuir"
+  ],
+  "276": [
+   "Gogmapocalypse",
+   "Maîtrise des écailles"
+  ],
+  "277": [
+   "Gogmapocalypse",
+   "Écailles superposées"
+  ],
+  "278": [
+   "Gogmapocalypse",
+   "Pelage de renforcement"
+  ],
+  "279": [
+   "Gogmapocalypse",
+   "Pelage attrayant"
+  ],
+  "280": [
+   "Gogmapocalypse",
+   "Faveur du seigneur"
+  ],
+  "281": [
+   "Gogmapocalypse",
+   "Rage supérieure"
+  ],
+  "282": [
+   "Gogmapocalypse",
+   "Pouls du Gardien"
+  ],
+  "283": [
+   "Gogmapocalypse",
+   "Protection du Gardien"
+  ],
+  "284": [
+   "Gogmapocalypse",
+   "Sagesse transmise"
+  ],
+  "286": [
+   "Gogmapocalypse",
+   "Âme du seigneur"
+  ],
+  "287": [
+   "Cristal de chevalier noir",
+   "Alerte Neopteron"
+  ],
+  "288": [
+   "Cristal de chevalier noir",
+   "Camouflage Neopteron"
+  ],
+  "289": [
+   "Cristal de chevalier noir",
+   "Cuir souple"
+  ],
+  "290": [
+   "Cristal de chevalier noir",
+   "Douceur du cuir"
+  ],
+  "291": [
+   "Cristal de chevalier noir",
+   "Maîtrise des écailles"
+  ],
+  "292": [
+   "Cristal de chevalier noir",
+   "Écailles superposées"
+  ],
+  "293": [
+   "Cristal de chevalier noir",
+   "Pelage de renforcement"
+  ],
+  "294": [
+   "Cristal de chevalier noir",
+   "Pelage attrayant"
+  ],
+  "295": [
+   "Cristal de chevalier noir",
+   "Faveur du seigneur"
+  ],
+  "296": [
+   "Cristal de chevalier noir",
+   "Rage supérieure"
+  ],
+  "297": [
+   "Cristal de chevalier noir",
+   "Pouls du Gardien"
+  ],
+  "298": [
+   "Cristal de chevalier noir",
+   "Protection du Gardien"
+  ],
+  "299": [
+   "Cristal de chevalier noir",
+   "Sagesse transmise"
+  ],
+  "301": [
+   "Cristal de chevalier noir",
+   "Âme du seigneur"
+  ],
+  "302": [
+   "Résonance Oméga",
+   "Alerte Neopteron"
+  ],
+  "303": [
+   "Résonance Oméga",
+   "Camouflage Neopteron"
+  ],
+  "304": [
+   "Résonance Oméga",
+   "Cuir souple"
+  ],
+  "305": [
+   "Résonance Oméga",
+   "Douceur du cuir"
+  ],
+  "306": [
+   "Résonance Oméga",
+   "Maîtrise des écailles"
+  ],
+  "307": [
+   "Résonance Oméga",
+   "Écailles superposées"
+  ],
+  "308": [
+   "Résonance Oméga",
+   "Pelage de renforcement"
+  ],
+  "309": [
+   "Résonance Oméga",
+   "Pelage attrayant"
+  ],
+  "310": [
+   "Résonance Oméga",
+   "Faveur du seigneur"
+  ],
+  "311": [
+   "Résonance Oméga",
+   "Rage supérieure"
+  ],
+  "312": [
+   "Résonance Oméga",
+   "Pouls du Gardien"
+  ],
+  "313": [
+   "Résonance Oméga",
+   "Protection du Gardien"
+  ],
+  "314": [
+   "Résonance Oméga",
+   "Sagesse transmise"
+  ],
+  "316": [
+   "Résonance Oméga",
+   "Âme du seigneur"
+  ]
+ }
+}

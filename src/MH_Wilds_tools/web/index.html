@@ -40,6 +40,13 @@
           <select id="weapon-class" aria-label="Type d’arme"></select>
           <select id="weapon-name" aria-label="Arme"></select>
           <p id="weapon-info" class="dim"></p>
+          <label for="gogma">Comparer avec des armes Gogma</label>
+          <select id="gogma">
+            <option value="none">Non</option>
+            <option value="mine">Seulement les miennes</option>
+            <option value="all">Toutes les possibles</option>
+          </select>
+          <p id="gogma-info" class="dim"></p>
         </fieldset>
         <ul id="wanted-list"></ul>
         <div id="gear-switches">
@@ -67,7 +74,7 @@
 
     <dialog id="gear-dialog" aria-labelledby="gear-title">
       <h2 id="gear-title">Mon équipement</h2>
-      <p>Chargez le fichier de vos talismans et joyaux pour n’utiliser que ce que vous possédez.</p>
+      <p>Chargez le fichier de vos talismans, joyaux et armes Gogma pour n’utiliser que ce que vous possédez.</p>
       <p class="dim">
         Ce fichier est créé par
         <a href="https://github.com/DSestu/MH-Wilds-Tools/tree/main/tools/wilds_save_export" target="_blank" rel="noopener">l’exporteur de sauvegarde</a>.
@@ -102,6 +109,7 @@
         <li>le plus d’emplacements de joyaux libres, les plus grands d’abord ;</li>
         <li>le plus de talents supplémentaires.</li>
       </ol>
+      <p>Avec les armes Gogma, l’arme choisie reste en lice et n’est remplacée que par une arme du même type qui donne un meilleur résultat selon ces critères. Les dégâts ne sont pas comparés.</p>
       <p>Si vous demandez trop de talents, certains n’atteindront pas le niveau voulu. Augmentez la priorité de ceux qui comptent le plus.</p>
       <p>Pour combiner deux bonus de série, limitez chacun à 2 pièces.</p>
       <div class="actions"><button type="button" class="ghost" data-close>Fermer</button></div>

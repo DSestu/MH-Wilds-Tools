@@ -44,6 +44,7 @@ let state = {
   gearFrom: "local", // "local" (this computer's export), "import" or "none"
   onlyTalismans: true,
   onlyJewels: false,
+  gogma: "none", // Gogma weapons to compare with the chosen one: "none", "mine" or "all"
 };
 
 function save() {
@@ -78,8 +79,11 @@ function buildRequest() {
     talents: state.wanted,
     talismans: state.gear && state.onlyTalismans ? state.gear.talismans : null,
     jewels: state.gear && state.onlyJewels ? state.gear.jewels : null,
+    gogma: state.gogma === "all" ? "all" : state.gogma === "mine" ? myGogma() : [],
   };
 }
+
+const myGogma = () => (state.gear?.gogma ?? []).filter((g) => g.weapon_class === state.weapon.weapon_class);
 
 function changed() {
   save();
@@ -183,6 +187,18 @@ function renderWeapon() {
   if (weapon.affinity) parts.push(`affinité ${weapon.affinity > 0 ? "+" : "−"}${Math.abs(weapon.affinity)} %`);
   parts.push(weapon.slots.length ? `emplacements ${weapon.slots.join(", ")}` : "aucun emplacement");
   $("weapon-info").textContent = parts.join(", ");
+  renderGogma();
+}
+
+function renderGogma() {
+  $("gogma").value = state.gogma;
+  const count = myGogma().length;
+  const mine = !state.gear
+    ? "Chargez votre équipement pour utiliser vos armes Gogma."
+    : !state.gear.gogma
+      ? "Votre fichier ne contient pas d’armes Gogma. Exportez-le à nouveau."
+      : `${count || "Aucune"} arme${count > 1 ? "s" : ""} Gogma de ce type.`;
+  $("gogma-info").textContent = state.gogma === "mine" ? mine : "";
 }
 
 function setupWeapon() {
@@ -202,6 +218,11 @@ function setupWeapon() {
     renderWeapon();
     changed();
   });
+  $("gogma").addEventListener("change", (event) => {
+    state.gogma = event.target.value;
+    renderGogma();
+    changed();
+  });
 }
 
 /* Own gear */
@@ -212,6 +233,7 @@ function renderGear() {
   $("gear-status").textContent = state.gear ? `${count} talisman${count > 1 ? "s" : ""} chargé${count > 1 ? "s" : ""}` : "";
   $("only-talismans").checked = state.onlyTalismans;
   $("only-jewels").checked = state.onlyJewels;
+  renderGogma();
   changed();
 }
 

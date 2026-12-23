@@ -3,7 +3,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY src src
-COPY data/*.parquet data/
+COPY data/*.parquet data/gogma.json data/
 RUN uv sync --frozen --no-dev
 # Hugging Face runs Spaces as user 1000
 RUN useradd --uid 1000 --create-home user

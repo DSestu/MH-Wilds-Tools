@@ -2,7 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from MH_Wilds_tools import app as server
-from MH_Wilds_tools.build_view import JEWELS
+from MH_Wilds_tools import gogma
+from MH_Wilds_tools.build_view import JEWELS, TALENTS
 
 GREAT_SWORD = {"weapon_class": "LONG_SWORD", "name": "Tranchesombre Urgeom"}
 SIX = [
@@ -130,6 +131,8 @@ def test_weapon_name_shared_by_two_classes(client):
         {"talismans": "texte"},
         {"jewels": [{"name": "x", "count": -1}]},
         {"weapon": {"weapon_class": "BOW", "name": "Inconnue"}},
+        {"gogma": "texte"},
+        {"gogma": [{"weapon_class": "BOW"}]},
         {"talents": []},
         {"talents": [{"name": "Inexistant", "target_level": 1, "weight": 1}]},
     ],
@@ -150,3 +153,53 @@ def test_local_gear_is_optional(client, tmp_path, monkeypatch):
     assert client.get("/api/gear").json() is None
     (tmp_path / "gear.json").write_text('{"hunters": []}')
     assert client.get("/api/gear").json() == {"hunters": []}
+
+
+# Read from the game: a great sword rolled with Ténacité du Seregios and Âme du seigneur
+MY_GOGMA = {"weapon_class": "LONG_SWORD", "weapon_id": 86, "skill_type": 271}
+
+
+def weapon_of(answer):
+    return answer["pieces"][0]
+
+
+def test_gogma_weapons_improve_the_build_or_leave_it_alone(client, scores):
+    talents = [("Ténacité du Seregios", 4, 3), ("Âme du seigneur", 3, 3), *SIX[:3]]
+    none, mine, every = (
+        client.post("/api/solve", json=body(talents, gogma=gogma)).json()
+        for gogma in ([], [MY_GOGMA], "all")
+    )
+    assert weapon_of(none)["name"] == GREAT_SWORD["name"]
+    assert weapon_of(mine)["name"] == "Ostrak oublié (focus attaque)"
+    assert [s["name"] for s in weapon_of(mine)["skills"]] == [
+        "Ténacité du Seregios",
+        "Âme du seigneur",
+    ]
+    assert [s["level"] for s in weapon_of(mine)["slots"]] == [3, 3, 3]
+    assert weapon_of(every)["name"] == "Ostrak oublié"
+    assert scores[0] < scores[1] <= scores[2]
+    check_slots(every)
+
+
+def test_chosen_weapon_is_kept_when_a_gogma_brings_nothing(client):
+    talents = [("Bastion", 1, 1)]
+    answer = client.post("/api/solve", json=body(talents, gogma=[MY_GOGMA])).json()
+    assert weapon_of(answer)["name"] == GREAT_SWORD["name"]
+
+
+def test_only_known_gogma_weapons_of_the_chosen_class_are_used():
+    bow = MY_GOGMA | {"weapon_class": "BOW"}
+    future = MY_GOGMA | {"skill_type": 999}
+    found, unknown = gogma.owned("LONG_SWORD", [MY_GOGMA, bow, future])
+    assert len(found) == 1
+    assert unknown == 1
+
+
+def test_every_gogma_skill_is_known():
+    assert all(name in TALENTS for pair in gogma.SKILLS.values() for name in pair)
+    assert len({tuple(pair) for pair in gogma.SKILLS.values()}) == 21 * 14
+
+
+def test_target_level_that_no_gear_reaches_still_gives_a_build(client):
+    talents = [("Ténacité du Seregios", 4, 3), ("Âme du seigneur", 3, 3)]
+    assert client.post("/api/solve", json=body(talents)).status_code == 200
