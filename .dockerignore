@@ -1,0 +1,10 @@
+# Only what the image needs, so personal files (data/owned_gear.json) can never enter it
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+!data
+data/*
+!data/*.parquet
+**/__pycache__
