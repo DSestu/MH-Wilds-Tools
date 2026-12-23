@@ -228,6 +228,13 @@ def test_oversized_and_malformed_bodies_are_refused(client):
     assert client.post("/api/solve", content=b"{").status_code == 422
 
 
+def test_save_reader_is_served(client):
+    answer = client.get("/save_reader/save_reader_bg.wasm")
+    assert answer.headers["content-type"] == "application/wasm"
+    # A Git LFS pointer would start with "version"
+    assert answer.content.startswith(b"\0asm")
+
+
 def test_local_gear_is_optional(client, tmp_path, monkeypatch):
     monkeypatch.setattr(server, "OWNED_GEAR_PATH", tmp_path / "gear.json")
     assert client.get("/api/gear").json() is None

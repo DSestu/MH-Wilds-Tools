@@ -205,7 +205,7 @@ function renderGogma() {
   const mine = !state.gear
     ? "Chargez votre équipement pour utiliser vos armes Gogma."
     : !state.gear.gogma
-      ? "Votre fichier ne contient pas d’armes Gogma. Exportez-le à nouveau."
+      ? "Vos armes Gogma n’ont pas été lues. Chargez votre sauvegarde à nouveau."
       : `${count || "Aucune"} arme${count > 1 ? "s" : ""} Gogma de ce type.`;
   $("gogma-info").textContent = state.gogma === "mine" ? mine : "";
 }

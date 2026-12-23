@@ -7,6 +7,7 @@ sdk: docker
 app_port: 7860
 pinned: false
 short_description: Armor optimization tool for Monster Hunter Wilds
+license: gpl-3.0
 ---
 
 # Monster Hunter Wilds Armor Optimizer 🛡️
@@ -39,7 +40,9 @@ uv run app
 
 Then open <http://localhost:7860>.
 
-To use your own talismans, jewels and Gogma weapons, copy the file written by `tools/wilds_save_export` to `data/owned_gear.json`, or import it from the "Mon équipement" button.
+To use your own talismans, jewels, Gogma weapons and saved sets, open "Mon équipement" and choose your save, `data001Slot.bin`. It is decoded in the browser and never sent.
+
+The decoder is `tools/wilds_save_export` (Rust). After a game update, refresh its names with `make_names.py`, then rebuild the browser version with `build_web.sh`. It also runs as a command that writes `data/owned_gear.json`, which the app loads by itself.
 
 ### Run the tests
 
@@ -95,3 +98,7 @@ Results include:
 - Recommended charm
 - Decoration placement
 - Achieved skill levels
+
+## License
+
+GPL-3.0-or-later, see [LICENSE](LICENSE). Saves are read with [ree-save-editor](https://github.com/kvasszn/ree-save-editor) by kvasszn (GPL-3.0). The Artian skill table comes from [MHWS-in-json](https://github.com/dzxrly/MHWS-in-json).

@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Gear optimizer for Monster Hunter Wilds"
 readme = "README.md"
 requires-python = ">=3.12"
+license = "GPL-3.0-or-later"
 dependencies = [
     "fastapi>=0.115.12",
     "icecream>=2.1.4",
