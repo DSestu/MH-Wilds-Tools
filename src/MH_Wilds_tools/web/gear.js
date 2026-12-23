@@ -1,6 +1,8 @@
 import { $, el } from "./dom.js";
+import { decodeSave, forgetSaveKey } from "./save.js";
 
 const MAX_BYTES = 1_000_000;
+const MAX_SAVE_BYTES = 10_000_000;
 
 // Only what the server needs, so requests stay small. Throws a message for the user.
 function readGear(text) {
@@ -46,10 +48,17 @@ export async function loadLocalGear() {
 export function setupGearDialog({ current, onSave, onRemove }) {
   const dialog = $("gear-dialog");
   let hunters = [];
+  let reading = null; // AbortController while a save is being read
 
   const say = (text) => ($("gear-message").textContent = text);
 
+  function stopReading() {
+    reading?.abort();
+    reading = null;
+  }
+
   function read(text) {
+    stopReading();
     hunters = [];
     say("");
     if (text.trim()) {
@@ -67,12 +76,29 @@ export function setupGearDialog({ current, onSave, onRemove }) {
     $("hunter-field").hidden = hunters.length < 2;
     $("gear-save").disabled = !hunters.length;
     if (hunters.length === 1) {
-      say(`Fichier lu : ${hunters[0].talismans.length} talismans, ${hunters[0].jewels.length} types de joyaux.`);
+      say(`Fichier lu : ${hunters[0].talismans.length} talismans, ${hunters[0].jewels.length} types de joyaux, ${hunters[0].sets.length} sets.`);
+    }
+  }
+
+  async function readSave(file) {
+    if (file.size > MAX_SAVE_BYTES) return say("Ce fichier est trop gros pour être une sauvegarde.");
+    $("gear-text").value = "";
+    say("Lecture de votre sauvegarde… La première fois, trouver sa clé peut prendre une minute ou deux.");
+    const mine = (reading = new AbortController());
+    try {
+      const gear = await decodeSave(await file.arrayBuffer(), mine.signal);
+      if (reading === mine) read(gear);
+    } catch (error) {
+      if (reading !== mine) return;
+      console.error(error);
+      say("Cette sauvegarde n’a pas pu être lue. Choisissez data001Slot.bin, d’une version Steam du jeu.");
     }
   }
 
   async function readFile(file) {
     if (!file) return;
+    read("");
+    if ((await file.slice(0, 4).text()) === "DSSS") return readSave(file);
     if (file.size > MAX_BYTES) return say("Ce fichier dépasse 1 Mo.");
     $("gear-text").value = await file.text();
     read($("gear-text").value);
@@ -85,6 +111,7 @@ export function setupGearDialog({ current, onSave, onRemove }) {
     $("gear-remove").hidden = !current();
     dialog.showModal();
   });
+  dialog.addEventListener("close", stopReading);
   $("gear-text").addEventListener("input", (event) => read(event.target.value));
   $("gear-file").addEventListener("change", (event) => readFile(event.target.files[0]));
   for (const type of ["dragover", "dragleave", "drop"]) {
@@ -99,6 +126,7 @@ export function setupGearDialog({ current, onSave, onRemove }) {
     dialog.close();
   });
   $("gear-remove").addEventListener("click", () => {
+    forgetSaveKey();
     onRemove();
     dialog.close();
   });

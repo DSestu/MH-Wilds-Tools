@@ -75,17 +75,18 @@
 
     <dialog id="gear-dialog" aria-labelledby="gear-title">
       <h2 id="gear-title">Mon équipement</h2>
-      <p>Chargez le fichier de vos talismans, joyaux, armes Gogma et sets pour n’utiliser que ce que vous possédez et repartir de vos sets.</p>
+      <p>Chargez votre sauvegarde pour n’utiliser que ce que vous possédez et repartir de vos sets.</p>
+      <p>Sur PC, elle se trouve ici, avec votre propre numéro à la place de 123456 :</p>
+      <p class="path">C:\Program Files (x86)\Steam\userdata\123456\2246340\remote\win64_save\data001Slot.bin</p>
       <p class="dim">
-        Ce fichier est créé par
-        <a href="https://github.com/DSestu/MH-Wilds-Tools/tree/main/tools/wilds_save_export" target="_blank" rel="noopener">l’exporteur de sauvegarde</a>.
-        Il reste dans votre navigateur et n’est envoyé que le temps d’une recherche ou de la lecture de vos sets.
+        Elle est lue par votre navigateur et n’est jamais envoyée ni modifiée. Seuls vos talismans, joyaux, armes Gogma et sets sont
+        envoyés, le temps d’une recherche ou de la lecture de vos sets.
       </p>
       <label class="drop" id="drop">
-        Déposez le fichier ici ou choisissez-le
-        <input type="file" id="gear-file" accept=".json,application/json" />
+        Déposez votre sauvegarde ici ou choisissez-la
+        <input type="file" id="gear-file" accept=".bin,.json" />
       </label>
-      <label for="gear-text">Ou collez son contenu</label>
+      <label for="gear-text">Ou collez un export JSON</label>
       <textarea id="gear-text" rows="4" spellcheck="false"></textarea>
       <label id="hunter-field" hidden>Chasseur <select id="hunter"></select></label>
       <p id="gear-message" role="alert"></p>
@@ -122,6 +123,11 @@
       <p>Avec les armes Gogma, l’arme choisie reste en lice et n’est remplacée que par une arme du même type qui donne un meilleur résultat selon ces critères. Les dégâts ne sont pas comparés.</p>
       <p>Si vous demandez trop de talents, certains n’atteindront pas le niveau voulu. Augmentez la priorité de ceux qui comptent le plus.</p>
       <p>Pour combiner deux bonus de série, limitez chacun à 2 pièces.</p>
+      <p class="dim">
+        Logiciel libre sous licence GPL-3 :
+        <a href="https://github.com/DSestu/MH-Wilds-Tools" target="_blank" rel="noopener">code source</a>. La lecture des
+        sauvegardes utilise <a href="https://github.com/kvasszn/ree-save-editor" target="_blank" rel="noopener">ree-save-editor</a>.
+      </p>
       <div class="actions"><button type="button" class="ghost" data-close>Fermer</button></div>
     </dialog>
   </body>

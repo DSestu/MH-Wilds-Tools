@@ -1,4 +1,4 @@
-import { $, el, lineIcon, slotIcon, typeIcon } from "./dom.js";
+import { $, TYPES, el, lineIcon, slotIcon, typeIcon } from "./dom.js";
 import { markAdded, setupExplorer } from "./explorer.js";
 import { loadLocalGear, setupGearDialog } from "./gear.js";
 import { setupQuests } from "./quests.js";
@@ -96,6 +96,9 @@ function changed() {
 
 /* Wanted skills */
 
+const typeRank = ({ name }) => Object.keys(TYPES).indexOf(talents.get(name).group);
+const byTypeThenLevel = (a, b) => typeRank(a) - typeRank(b) || goal(b) - goal(a) || a.name.localeCompare(b.name, "fr");
+
 function levelPicker(wanted) {
   const { levels } = talents.get(wanted.name);
   const pieces = byPieces(wanted.name);
@@ -109,8 +112,9 @@ function levelPicker(wanted) {
       checked: lvl === goal(wanted),
       onchange: () => {
         wanted.target_level = lvl === maxLevel(wanted.name) ? -1 : lvl;
-        caption.textContent = `${unit(lvl)} sur ${maxLevel(wanted.name)}`;
-        changed();
+        renderWanted();
+        // The row may have moved: keep the keyboard on it
+        document.querySelector(`#wanted-list input[name="${CSS.escape(input.name)}"]:checked`).focus();
       },
     });
     input.setAttribute("aria-label", unit(lvl));
@@ -159,6 +163,7 @@ function wantedRow(wanted) {
 }
 
 function renderWanted() {
+  state.wanted.sort(byTypeThenLevel);
   $("wanted-list").replaceChildren(
     ...(state.wanted.length
       ? state.wanted.map(wantedRow)
@@ -200,7 +205,7 @@ function renderGogma() {
   const mine = !state.gear
     ? "Chargez votre équipement pour utiliser vos armes Gogma."
     : !state.gear.gogma
-      ? "Votre fichier ne contient pas d’armes Gogma. Exportez-le à nouveau."
+      ? "Vos armes Gogma n’ont pas été lues. Chargez votre sauvegarde à nouveau."
       : `${count || "Aucune"} arme${count > 1 ? "s" : ""} Gogma de ce type.`;
   $("gogma-info").textContent = state.gogma === "mine" ? mine : "";
 }

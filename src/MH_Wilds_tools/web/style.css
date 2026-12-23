@@ -148,14 +148,15 @@ td .icon { margin-right: 0.45rem; }
 .quests input { margin: 0.9rem 0 0.4rem; max-width: 26rem; }
 
 dialog { margin: auto; width: min(36rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; }
-dialog[open] { display: grid; gap: 0.8rem; }
+dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
 #sets-dialog { width: min(52rem, calc(100vw - 2rem)); }
 #sets-search { position: sticky; top: -1rem; }
 #sets-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 1rem; align-items: start; padding: 0.8rem 0; border-top: 1px solid var(--line); }
 #sets-list > li[hidden] { display: none; }
 #sets-list > li > .chips, #sets-list > li > p { grid-column: 1 / -1; }
 dialog::backdrop { background: #000a; }
-.drop { display: grid; gap: 0.6rem; padding: 1.1rem; border: 1px dashed var(--edge); border-radius: var(--radius); }
+.drop { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; padding: 1.1rem; border: 1px dashed var(--edge); border-radius: var(--radius); }
+.path { font-family: ui-monospace, monospace; font-size: 0.8125rem; overflow-wrap: anywhere; user-select: all; background: var(--well); padding: 0.5rem 0.7rem; border-radius: var(--radius); }
 .drop.over { border-color: var(--accent); background: var(--well); }
 textarea { resize: vertical; }
 #gear-message { min-height: 1.4em; }
