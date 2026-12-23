@@ -31,7 +31,15 @@ def test_series_and_group_levels_are_read_from_the_description():
         assert levels_from_description(talent["description"]) == talent["levels"]
 
 
-def test_every_armor_skill_is_known():
+def test_every_armor_and_weapon_skill_is_known():
+    talents = set(pl.read_parquet("data/talents.parquet")["name"])
     armor = pl.read_parquet("data/armor_pieces.parquet")
-    talents = pl.read_parquet("data/talents.parquet")
-    assert set(armor["talent_name"]) <= set(talents["name"])
+    assert set(armor["talent_name"]) <= talents
+    weapons = pl.read_parquet("data/weapons.parquet")
+    assert {t["name"] for row in weapons["talents"] for t in row} <= talents
+
+
+def test_weapons_have_distinct_names_and_ids():
+    weapons = pl.read_parquet("data/weapons.parquet")
+    for key in ("name", "id"):
+        assert not weapons.select("class", key).is_duplicated().any()

@@ -13,6 +13,7 @@ from .scraper import (
     get_all_quest_details,
     get_all_skills,
     scrape_all_armors,
+    scrape_all_weapons,
 )
 
 console = Console()
@@ -23,9 +24,10 @@ help_str = """
 
 ## **scrape**:
 
-- all     : Scrape all game data (quests, armors, charms, jewels, skills)
+- all     : Scrape all game data (quests, armors, weapons, charms, jewels, skills)
 - quests  : Scrape only quest data
 - armors  : Scrape only armor data
+- weapons : Scrape only weapon data
 - charms  : Scrape only charm data
 - jewels  : Scrape only jewel data
 - skills  : Scrape only skill data
@@ -50,6 +52,7 @@ COMMANDS_TREE = {
         "jewels": None,
         "quests": None,
         "skills": None,
+        "weapons": None,
     },
     "app": {
         "start": None,
@@ -88,6 +91,8 @@ async def command_dispatcher(command: str) -> None:
                     await get_all_quest_details()
                     print("Scraping armor data...")
                     await scrape_all_armors()
+                    print("Scraping weapon data...")
+                    await scrape_all_weapons()
                     print("Scraping charms data...")
                     await get_all_charms()
                     print("Scraping jewels data...")
@@ -100,6 +105,9 @@ async def command_dispatcher(command: str) -> None:
                 case "armors":
                     print("Scraping armor data ...")
                     await scrape_all_armors()
+                case "weapons":
+                    print("Scraping weapon data ...")
+                    await scrape_all_weapons()
                 case "charms":
                     print("Scraping charms data ...")
                     await get_all_charms()

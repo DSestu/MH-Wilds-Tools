@@ -34,6 +34,7 @@
 
       <section class="wanted" aria-labelledby="wanted-title">
         <h2 id="wanted-title">Talents voulus</h2>
+        <button type="button" class="ghost" id="sets-open" hidden>Partir d’un de mes sets</button>
         <button type="button" class="ghost phone-only" id="explorer-open">Explorer les talents</button>
         <fieldset class="weapon">
           <legend>Arme</legend>
@@ -74,11 +75,11 @@
 
     <dialog id="gear-dialog" aria-labelledby="gear-title">
       <h2 id="gear-title">Mon équipement</h2>
-      <p>Chargez le fichier de vos talismans, joyaux et armes Gogma pour n’utiliser que ce que vous possédez.</p>
+      <p>Chargez le fichier de vos talismans, joyaux, armes Gogma et sets pour n’utiliser que ce que vous possédez et repartir de vos sets.</p>
       <p class="dim">
         Ce fichier est créé par
         <a href="https://github.com/DSestu/MH-Wilds-Tools/tree/main/tools/wilds_save_export" target="_blank" rel="noopener">l’exporteur de sauvegarde</a>.
-        Il reste dans votre navigateur et n’est envoyé que le temps d’une recherche.
+        Il reste dans votre navigateur et n’est envoyé que le temps d’une recherche ou de la lecture de vos sets.
       </p>
       <label class="drop" id="drop">
         Déposez le fichier ici ou choisissez-le
@@ -93,6 +94,15 @@
         <button type="button" class="ghost" data-close>Fermer</button>
         <button type="button" class="primary" id="gear-save">Utiliser cet équipement</button>
       </div>
+    </dialog>
+
+    <dialog id="sets-dialog" aria-labelledby="sets-title">
+      <h2 id="sets-title">Mes sets</h2>
+      <p>Chargez un set pour reprendre son arme et ses talents, puis ajustez-les.</p>
+      <input type="search" id="sets-search" placeholder="Nom, arme ou talent" aria-label="Rechercher un set par nom, arme ou talent" />
+      <p id="sets-status" class="dim" role="status"></p>
+      <ul id="sets-list"></ul>
+      <div class="actions"><button type="button" class="ghost" data-close>Fermer</button></div>
     </dialog>
 
     <dialog id="help-dialog" aria-labelledby="help-title">

@@ -2,8 +2,10 @@ import { $, el, lineIcon, slotIcon, typeIcon } from "./dom.js";
 import { markAdded, setupExplorer } from "./explorer.js";
 import { loadLocalGear, setupGearDialog } from "./gear.js";
 import { setupQuests } from "./quests.js";
+import { setupSets } from "./sets.js";
 
 const STORAGE_KEY = "mh-wilds-tools";
+const MAX_WANTED = 30; // Server limit
 const CROSS = "M3 3l8 8M11 3l-8 8";
 const PRIORITIES = { 1: "Basse", 2: "Moyenne", 3: "Haute" };
 const WEAPON_CLASSES = {
@@ -35,7 +37,7 @@ const EXAMPLE = {
 
 let talents; // Map name -> skill
 let weapons;
-let result = null; // { build, request, wanted } of the last search
+let result = null; // { build, request, wanted } of the last search, plus the set's name if it is a loaded set
 let solving = false;
 let state = {
   wanted: [], // { name, target_level (-1 = max), weight }
@@ -186,6 +188,8 @@ function renderWeapon() {
   const parts = [`Attaque ${weapon.raw}`];
   if (weapon.affinity) parts.push(`affinité ${weapon.affinity > 0 ? "+" : "−"}${Math.abs(weapon.affinity)} %`);
   parts.push(weapon.slots.length ? `emplacements ${weapon.slots.join(", ")}` : "aucun emplacement");
+  const rolled = state.weapon.skills ?? [];
+  if (rolled.length) parts.push(`talents ${rolled.map((s) => s.name).join(" et ")}`);
   $("weapon-info").textContent = parts.join(", ");
   renderGogma();
 }
@@ -214,7 +218,7 @@ function setupWeapon() {
     changed();
   });
   $("weapon-name").addEventListener("change", (event) => {
-    state.weapon.name = event.target.value;
+    state.weapon = { weapon_class: state.weapon.weapon_class, name: event.target.value };
     renderWeapon();
     changed();
   });
@@ -229,6 +233,7 @@ function setupWeapon() {
 
 function renderGear() {
   $("gear-switches").hidden = !state.gear;
+  $("sets-open").hidden = !state.gear?.sets?.length;
   const count = state.gear?.talismans.length;
   $("gear-status").textContent = state.gear ? `${count} talisman${count > 1 ? "s" : ""} chargé${count > 1 ? "s" : ""}` : "";
   $("only-talismans").checked = state.onlyTalismans;
@@ -255,6 +260,30 @@ function setupGear() {
       renderGear();
     },
   });
+}
+
+/* Saved sets */
+
+const activeSkills = (build) => build.totals.filter((total) => total.level > 0);
+
+function describeSet({ weapon, build }) {
+  return {
+    weapon: weapon ? `${WEAPON_CLASSES[weapon.weapon_class]}, ${weapon.name}` : "Sans arme",
+    skills: activeSkills(build).map(skillChip),
+  };
+}
+
+function loadSet({ name, weapon, build }) {
+  if (weapon) state.weapon = { ...weapon };
+  state.wanted = activeSkills(build)
+    .slice(0, MAX_WANTED)
+    .map((s) => ({ name: s.name, target_level: s.level === maxLevel(s.name) ? -1 : s.level, weight: 2 }));
+  renderWeapon();
+  renderWanted();
+  result = { build, request: JSON.stringify(buildRequest()), wanted: structuredClone(state.wanted), set: name || "Sans nom" };
+  $("message").textContent = "";
+  renderBuild();
+  changed();
 }
 
 /* Build */
@@ -347,7 +376,7 @@ function totalsTable(totals) {
 }
 
 function renderBuild() {
-  const { build, wanted } = result;
+  const { build, wanted, set } = result;
   const totals = new Map(build.totals.map((t) => [t.name, t]));
   const names = new Set(wanted.map((w) => w.name));
   const reached = wanted.filter((w) => (totals.get(w.name)?.points ?? 0) >= goal(w)).length;
@@ -356,7 +385,7 @@ function renderBuild() {
   const ignored = [...new Set(build.ignored_talismans)];
   $("build").replaceChildren(
     el("p", { className: "stale-note" }, "Vos réglages ont changé. Relancez la recherche pour mettre à jour cet équipement."),
-    el("h2", {}, reached === wanted.length ? "Tous vos talents sont atteints" : `${reached} talent${reached > 1 ? "s" : ""} sur ${wanted.length} atteint${reached > 1 ? "s" : ""}`),
+    el("h2", {}, set ? `Votre set « ${set} »` : reached === wanted.length ? "Tous vos talents sont atteints" : `${reached} talent${reached > 1 ? "s" : ""} sur ${wanted.length} atteint${reached > 1 ? "s" : ""}`),
     el("p", { className: "dim" }, `${slots.length - free} joyaux posés, ${free} emplacement${free > 1 ? "s" : ""} libre${free > 1 ? "s" : ""}`),
     reachedList(wanted, totals),
     build.optimal
@@ -478,6 +507,7 @@ async function start() {
   setupQuests(data.quests);
   setupWeapon();
   setupGear();
+  setupSets({ sets: () => state.gear.sets, describe: describeSet, onPick: loadSet });
   renderWeapon();
   renderWanted();
   if (state.gearFrom === "local") {
