@@ -54,3 +54,5 @@ docs/_build/
 .venv/
 
 chrome_user_data/
+tools/wilds_save_export/target/
+data/owned_gear.json

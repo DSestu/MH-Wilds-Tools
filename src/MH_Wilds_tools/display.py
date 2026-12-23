@@ -1,7 +1,9 @@
 import polars as pl
 
+# Same charms table as the solver: owned talismans (with slot columns) when available
+from .solver import charms
+
 armor = pl.read_parquet("data/armor_pieces.parquet")
-charms = pl.read_parquet("data/charms.parquet")
 jewels = pl.read_parquet("data/jewels.parquet")
 talents = pl.read_parquet("data/talents.parquet")
 weapons = pl.read_parquet("data/weapons.parquet")
@@ -209,6 +211,13 @@ def generate_markdown_for_jewels(solution: dict) -> list[str]:
         .sort("variable")
         .to_dicts()
     )
+
+    # Add the jewel emplacements of the equipped charm
+    charm_rows = charms.filter(pl.col("name") == solution.get("charm")).to_dicts()
+    if charm_rows:
+        for kind, slots in (("armor", armor_slots), ("weapon", weapon_slots)):
+            for row in slots:
+                row["value"] += charm_rows[0][f"{kind}_lvl{row['variable'][-1]}"]
 
     # Generate markdown for armor jewels
     armor_md = "# **Joyaux armure** \n\n"

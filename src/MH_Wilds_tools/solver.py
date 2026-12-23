@@ -8,10 +8,13 @@ from icecream import ic
 from ortools.sat.python import cp_model
 from rich import traceback
 
+from . import owned_gear
+
 traceback.install()
 
 armor = pl.read_parquet("data/armor_pieces.parquet")
-charms = pl.read_parquet("data/charms.parquet")
+# Owned talismans and jewel counts if data/owned_gear.json exists, else all charms and no counts (None)
+charms, jewel_stock = owned_gear.load(pl.read_parquet("data/charms.parquet"))
 jewels = pl.read_parquet("data/jewels.parquet")
 talents = pl.read_parquet("data/talents.parquet")
 weapons = pl.read_parquet("data/weapons.parquet")
@@ -53,6 +56,8 @@ class OptimizationVariables:
     jewel_emplacement_sums_total_armor: Dict[str, Any] = field(default_factory=dict)
     # Total sum of jewel emplacement values for all weapons
     jewel_emplacement_sums_total_weapon: Dict[str, Any] = field(default_factory=dict)
+    # Weapon jewel emplacements brought by the equipped charm, per level
+    charm_weapon_slot_sums: Dict[str, Any] = field(default_factory=dict)
     # Integer variables representing jewel usage for each level
     jewel_uses_integers: Dict[int, Dict[str, Any]] = field(
         default_factory=lambda: defaultdict(dict)
@@ -269,6 +274,8 @@ def _process_charms(model: cp_model.CpModel, _vars: OptimizationVariables) -> No
     """
     # Get a sorted list of unique charm names
     unique_charm_name = charms["name"].unique().sort().to_list()
+    # Jewel emplacements brought by the charm: (kind, lvl) -> terms use_charm * count
+    slot_terms = defaultdict(list)
 
     # Iterate over each unique charm name
     for charm_name in unique_charm_name:
@@ -277,6 +284,13 @@ def _process_charms(model: cp_model.CpModel, _vars: OptimizationVariables) -> No
 
         # Create a boolean variable to represent the usage of the charm
         use_charm_var = model.NewBoolVar(f"use_charm_{charm_name}")
+
+        # Slot counts are repeated on every row of the charm
+        for kind in ("armor", "weapon"):
+            for i in range(1, 4):
+                count = charm_data[0][f"{kind}_lvl{i}"]
+                if count:
+                    slot_terms[kind, f"lvl{i}"].append(use_charm_var * count)
 
         # Iterate over each row of charm data
         for row in charm_data:
@@ -303,6 +317,12 @@ def _process_charms(model: cp_model.CpModel, _vars: OptimizationVariables) -> No
 
     # Add the constraint to ensure only one charm can be equipped at a time
     model.Add(sum(_vars.use_charm_booleans.values()) <= 1)
+
+    # Register the charm's armor emplacements like an armor piece, keep its weapon ones apart
+    for i in range(1, 5):
+        lvl = f"lvl{i}"
+        _vars.jewel_emplacement_sums["Talisman"][lvl] = sum(slot_terms["armor", lvl])
+        _vars.charm_weapon_slot_sums[lvl] = sum(slot_terms["weapon", lvl])
 
 
 def _set_weapon_talents(
@@ -378,8 +398,12 @@ def _create_weapon_jewel_slots(
             name=f"jewel_emplacement_sums_{lvl}_from_weapon",
         )
 
-        # Add a constraint to set the jewel emplacement sums variable to the actual jewel level from the weapon
-        model.Add(var_jewel_emplacement_sums == row[f"jewel_{lvl}"])
+        # Add a constraint to set the jewel emplacement sums variable to the actual jewel level from the weapon,
+        # plus the weapon emplacements of the equipped charm
+        model.Add(
+            var_jewel_emplacement_sums
+            == row[f"jewel_{lvl}"] + _vars.charm_weapon_slot_sums[lvl]
+        )
 
         # Register the variable in the jewel emplacement sums total for the weapon
         _vars.jewel_emplacement_sums_total_weapon[lvl] = var_jewel_emplacement_sums
@@ -390,6 +414,7 @@ def _register_jewel_usage(
     _vars: OptimizationVariables,
     all_jewels: pl.DataFrame,
     jewel_name: str,
+    max_uses: int = 100,
 ) -> None:
     """
     Register the usage of a specific jewel in the constraint programming model.
@@ -405,12 +430,15 @@ def _register_jewel_usage(
         _vars: An instance of OptimizationVariables containing variables for the optimization process.
         all_jewels: A DataFrame containing all jewel data, including names and talent levels.
         jewel_name: The name of the jewel to register in the model.
+        max_uses: The number of copies of the jewel available.
     """
     # Filter the jewels data to get only the rows corresponding to the current jewel name
     jewel_data = all_jewels.filter(pl.col("jewel_name") == jewel_name)
 
     # Create an integer variable to represent the number of times the jewel is used
-    nb_of_jewel_use = model.NewIntVar(lb=0, ub=100, name=f"nb_of_use_of_{jewel_name}")
+    nb_of_jewel_use = model.NewIntVar(
+        lb=0, ub=max_uses, name=f"nb_of_use_of_{jewel_name}"
+    )
 
     # Iterate over each row in the filtered jewel data
     for row in jewel_data.to_dicts():
@@ -794,6 +822,7 @@ def _create_objective_function(
 def solve(
     weapon_dict: dict,
     talent_list: list[dict],
+    only_owned_jewels: bool = False,
 ) -> dict:
     """
     Solve the armor optimization problem using constraint programming.
@@ -801,6 +830,7 @@ def solve(
     Args:
         weapon_dict: Dictionary containing weapon information including name and jewel slots
         talent_list: List of dictionaries containing talent requirements with weights and target levels
+        only_owned_jewels: Limit jewels to the owned ones and their counts (needs data/owned_gear.json)
 
     Returns:
         Dictionary containing the optimal solution with armor pieces, charm, weapon, and jewels
@@ -883,14 +913,14 @@ def solve(
             model=model, _vars=_vars, gear_type=gear_type
         )
 
-    # Calculate the total jewel emplacement for all armor pieces for each jewel level
-    _calculate_total_armor_jewel_emplacements(
-        model=model, _vars=_vars, gear_types=gear_types
-    )
-
     # Add constraints related to the usage of charms and the talent levels inherited from the charms
     # TODO: Separate the variable indicating that the charm is equipped in an other function
     _process_charms(model=model, _vars=_vars)
+
+    # Calculate the total jewel emplacement for all armor pieces (and the charm) for each jewel level
+    _calculate_total_armor_jewel_emplacements(
+        model=model, _vars=_vars, gear_types=[*gear_types, "Talisman"]
+    )
 
     # Add constraints related to the usage of weapon and the talent levels inherited from the weapon
     _set_weapon_talents(model=model, _vars=_vars, weapon=weapon)
@@ -899,14 +929,19 @@ def solve(
     _create_weapon_jewel_slots(model=model, _vars=_vars, weapon=weapon)
 
     # Jewels
+    limit_jewels = only_owned_jewels and jewel_stock is not None
     unique_jewels_names = all_jewels["jewel_name"].unique().sort().to_list()
     for jewel_name in unique_jewels_names:
+        # Optionally keep only owned jewels, at most as many as owned
+        if limit_jewels and jewel_name not in jewel_stock:
+            continue
         # Register the number of jewel uses
         _register_jewel_usage(
             model=model,
             _vars=_vars,
             jewel_name=jewel_name,
             all_jewels=all_jewels,
+            max_uses=jewel_stock[jewel_name] if limit_jewels else 100,
         )
 
     # Add constraints to ensure that the total number of jewel uses is less than or equal to the total number of jewel emplacements
@@ -924,6 +959,10 @@ def solve(
         "Weapon",
         _vars.jewel_emplacement_sums_total_weapon,
     )
+
+    # A wanted talent that no available gear provides stays at 0 instead of raising a KeyError
+    for talent_name in wanted_talents:
+        _vars.talent_lists.setdefault(talent_name, [])
 
     # Sum the individual talent levels to have the total talent level inside dedicated integer variables
     _compute_talent_sums(model=model, _vars=_vars)
