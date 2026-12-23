@@ -369,7 +369,12 @@ def _process_weapons(
         )
         model.Add(
             total
-            == sum(weapon["jewels"][str(i)] * is_used for weapon, is_used in equipped)
+            # ortools cannot add a zero term to a sum, so weapons without this slot are left out
+            == sum(
+                weapon["jewels"][str(i)] * is_used
+                for weapon, is_used in equipped
+                if weapon["jewels"][str(i)]
+            )
             + _vars.charm_weapon_slot_sums[lvl]
         )
         _vars.jewel_emplacement_sums_total_weapon[lvl] = total

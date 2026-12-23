@@ -290,3 +290,18 @@ def test_every_gogma_skill_is_known():
 def test_target_level_that_no_gear_reaches_still_gives_a_build(client):
     talents = [("Ténacité du Seregios", 4, 3), ("Âme du seigneur", 3, 3)]
     assert client.post("/api/solve", json=body(talents)).status_code == 200
+
+
+def test_talismans_with_a_slot_level_the_weapon_lacks(client):
+    weapon = next(w for w in server.weapons.to_dicts() if not any(w["jewels"].values()))
+    talisman = {
+        "name": "Talisman de prospérité",
+        "random": True,
+        "skills": [{"name": "Concentration", "level": 1}],
+        "slots": [{"level": 1, "type": "weapon"}],
+    }
+    other = talisman | {"skills": [{"name": "Concentration", "level": 2}]}
+    request = body([("Concentration", 1, 1)], talismans=[talisman, other]) | {
+        "weapon": {"weapon_class": weapon["class"], "name": weapon["name"]}
+    }
+    assert client.post("/api/solve", json=request).status_code == 200
