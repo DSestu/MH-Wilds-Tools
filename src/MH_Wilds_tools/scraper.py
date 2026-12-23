@@ -1,8 +1,7 @@
 import asyncio
-import contextlib
-import itertools
 import os
 import pathlib
+import re
 from typing import Callable
 
 import httpx
@@ -18,6 +17,17 @@ SCRAPE_CHUNK_PAGES = 10
 HEADLESS = False
 ROOT_URL = "https://mhwilds.kiranico.com"
 CHARMS_API_URL = "https://wilds.mhdb.io/fr/charms"
+ARMOR_API_URL = "https://wilds.mhdb.io/fr/armor"
+ARMOR_KINDS = {
+    "head": "Tête",
+    "chest": "Torse",
+    "arms": "Bras",
+    "waist": "Taille",
+    "legs": "Jambes",
+}
+# Rarity -> number of slots, from the first, that gain a level when transcended (HR 100+).
+# Checked against transcended pieces read from the game; other rarities gain no slot.
+TRANSCENDED_SLOTS = {5: 3, 6: 2}
 
 repo_path = pathlib.Path(__file__).parent.parent.parent
 
@@ -224,115 +234,39 @@ async def get_all_quest_details() -> None:
         quest_df.to_parquet(os.path.join(repo_path, "data", "quests.parquet"))
 
 
-async def extract_armor_data(
-    browser,
-    root_url: str,
-    href: str,
-) -> list[dict[str, str]]:
-    """
-    Extract armor data from a web page, parsing talent table rows to collect piece details.
+def transcended_slots(rarity: int, slots: list[int]) -> list[int]:
+    """Slot levels (0 = no slot) of an armor piece once transcended."""
+    upgraded = TRANSCENDED_SLOTS.get(rarity, 0)
+    return [min(3, lvl + 1) if i < upgraded else lvl for i, lvl in enumerate(slots)]
 
-    Navigates to a specific URL, finds the talent table, and extracts information about
-    each armor piece including its name, jewel levels, and associated talents.
 
-    Returns:
-        list[dict[str, str]]: A list of dictionaries containing armor piece details with
-        keys 'piece', 'name', 'jewels', and 'talents'.
-    """
-    page = await browser.get_page()
-    await page.go_to(url=f"{root_url}{href}")
-
-    # Get skill table
-    talent_table = await page.find_element(
-        By.XPATH,
-        '//th[contains(text(), "Talents de l\'équipement")]',
-    )
-    talent_table = await talent_table.find_element(By.XPATH, "..")
-    talent_table = await talent_table.find_element(By.XPATH, "..")
-
-    all_pieces = []
-    talent_table_rows = (await talent_table.find_elements(By.TAG_NAME, "tr"))[1:]
-    for talent_table_row in talent_table_rows:
-        piece, name, jewels, talent = await talent_table_row.find_elements(
-            By.TAG_NAME, "td"
+def armor_rows(piece: dict) -> list[dict]:
+    """One row per skill, for the piece and for its transcended version if it gains slots."""
+    slots = (piece["slots"] + [0, 0, 0])[:3]
+    versions = {piece["name"]: slots}
+    if piece["rarity"] in TRANSCENDED_SLOTS:
+        versions[f"{piece['name']} (Transcendé)"] = transcended_slots(
+            piece["rarity"], slots
         )
-        piece, name, jewels = await asyncio.gather(
-            *[x.get_element_text() for x in (piece, name, jewels)]
-        )
-
-        # Extract jewel levels
-        all_jewels = {"0": 0, "1": 0, "2": 0, "3": 0, "4": 0}
-        for char in jewels.replace("[", "").replace("]", ""):
-            all_jewels[char] += 1
-
-        # Extract talent information
-        all_talents = []
-        with contextlib.suppress(Exception):
-            talents = await talent.find_elements(By.TAG_NAME, "a")
-
-        for _talent in talents:
-            talent_name = await _talent.get_element_text()
-            talent_level = int(talent_name.split("+")[-1])
-            talent_name = talent_name.split("+")[:-1]
-            talent_name = "+".join(talent_name).strip()
-            all_talents.append(
-                {
-                    "talent_name": talent_name,
-                    "talent_level": talent_level,
-                }
-            )
-            piece_dict = {
-                "piece": piece,
-                "name": name,
-                "jewels": all_jewels,
-                "talents": all_talents,
-            }
-            all_pieces.append(piece_dict)
-    await page.close()
-    return all_pieces
+    return [
+        {
+            "piece": ARMOR_KINDS[piece["kind"]],
+            "name": name,
+            "talent_name": skill["skill"]["name"],
+            "talent_level": skill["level"],
+            **{f"jewel_{lvl}": levels.count(lvl) for lvl in range(5)},
+        }
+        for name, levels in versions.items()
+        for skill in piece["skills"]
+    ]
 
 
 async def scrape_all_armors() -> None:
-    armor_page = f"{ROOT_URL}/fr/data/armor-series"
-
-    async with Chrome(options=get_options(headless=HEADLESS)) as browser:
-        await browser.start()
-        page = await browser.get_page()
-        await page.go_to(armor_page)
-
-        scroll_element = await page.find_element(By.TAG_NAME, "table")
-        hrefs = await scroll_element.find_elements(By.TAG_NAME, "a")
-        hrefs = [element.get_attribute("href") for element in hrefs]
-
-        all_armor_data = await parallel_scrap(
-            fn=extract_armor_data,
-            chunk_key="href",
-            chunk_iterator=hrefs,
-            browser=browser,
-            root_url=ROOT_URL,
-            max_concurrent=SCRAPE_CHUNK_PAGES,
-        )
-        all_armor_data = list(itertools.chain.from_iterable(all_armor_data))
-
-    armor_pieces = (
-        pl.DataFrame(all_armor_data)
-        #
-        .explode("talents")
-        .with_columns(
-            pl.col("talents").struct.field("talent_name").alias("talent_name"),
-            pl.col("talents").struct.field("talent_level").alias("talent_level"),
-        )
-        .drop("talents")
-        .with_columns(
-            *[
-                pl.col("jewels").struct.field(jwl_lvl).alias(f"jewel_{jwl_lvl}")
-                for jwl_lvl in ["0", "1", "2", "3", "4"]
-            ]
-        )
-        .drop("jewels")
-        .unique()
-        .sort(pl.all())
-    )
+    # Plain JSON API rather than kiranico, which has no rarity and lacks some pieces
+    response = httpx.get(ARMOR_API_URL, timeout=60).raise_for_status()
+    armor_pieces = pl.DataFrame(
+        [row for piece in response.json() for row in armor_rows(piece)]
+    ).sort(pl.all())
     armor_pieces.write_parquet(os.path.join(repo_path, "data", "armor_pieces.parquet"))
 
 
@@ -421,7 +355,19 @@ async def get_all_jewels() -> None:
         )
 
 
+def levels_from_description(description: str) -> list[dict]:
+    """Levels of a series or group skill, listed as "2 → effect 4 → effect"."""
+    return [
+        {"lvl": int(lvl), "description": text.strip()}
+        for lvl, text in re.findall(r"(\d+) → (.*?)(?=\d+ → |$)", description)
+    ]
+
+
 async def extract_skill_data(browser, skill: dict) -> dict:
+    # Some series skills have no level table on their page
+    if skill["group"] in ("Series", "Group"):
+        return skill | {"levels": levels_from_description(skill["description"])}
+
     page = await browser.get_page()
     await page.go_to(skill["href"])
 

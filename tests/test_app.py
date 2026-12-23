@@ -69,12 +69,12 @@ def check_slots(build):
                 assert JEWELS[slot["jewel"]["name"]]["jewel_lvl"] <= slot["level"]
 
 
-# Scores measured on the Gradio version (commit c43f8c2), with the same gear
+# Best scores with the same gear, measured when transcended armor was added
 @pytest.mark.parametrize(
     ("jewels", "expected"),
-    [(None, 8_780_000_720_035), (OWNED_JEWELS, 6_750_002_830_030)],
+    [(None, 8_780_003_630_034), (OWNED_JEWELS, 6_750_003_020_030)],
 )
-def test_same_score_as_before(client, scores, jewels, expected):
+def test_best_score(client, scores, jewels, expected):
     answer = client.post(
         "/api/solve", json=body(talismans=TALISMANS, jewels=jewels)
     ).json()
