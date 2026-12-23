@@ -5,7 +5,7 @@ from .display import (
     generate_markdown_for_jewels,
     generate_markdown_from_solution,
 )
-from .solver import solve
+from .solver import jewel_stock, solve
 
 quests_parquet_path = "data/quests.parquet"
 quests_dataframe = (
@@ -348,8 +348,15 @@ def build_solver() -> None:
         outputs=selected_weapon,
     )
 
+    only_owned_jewels = gr.Checkbox(
+        label="Limiter aux joyaux possédés",
+        value=False,
+        visible=jewel_stock is not None,
+    )
     solve_button = gr.Button("Optimiser", variant="primary")
-    solve_button.click(solve, [selected_weapon, talents_state], solution)
+    solve_button.click(
+        solve, [selected_weapon, talents_state, only_owned_jewels], solution
+    )
 
     with gr.Row():
         titles = []
