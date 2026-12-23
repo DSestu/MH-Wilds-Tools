@@ -24,6 +24,12 @@ function readGear(text) {
         slots: (t.slots ?? []).map((s) => ({ type: s.type, level: s.level })),
       })),
       jewels: hunter.jewels.map((j) => ({ name: j.name, count: j.count })),
+      // Missing from exports made before Gogma weapons were supported
+      gogma: hunter.gogma?.map((g) => ({
+        weapon_class: g.weapon_class,
+        weapon_id: g.weapon_id,
+        skill_type: g.skill_type,
+      })),
     }));
   } catch {
     throw new Error("Il manque des talismans ou des joyaux dans ce fichier. Exportez-le à nouveau.");

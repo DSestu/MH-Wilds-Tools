@@ -29,7 +29,7 @@ Approved look: "Classique". Near-black greys, one orange accent for the main act
 |---|---|
 | Top bar | Name, tabs "Équipement" and "Récompenses de quêtes", help, gear status, "Importer" button |
 | Left: explorer | Search on name and effect (ignores case and accents), four drawers with counts: armure, arme, série, groupe. A skill unfolds to show each level's effect. "Ajouter" adds it |
-| Middle: wanted skills | Weapon class then weapon, wanted skills with clickable level pips, priority and remove button, gear switches, "Trouver mon équipement" |
+| Middle: wanted skills | Weapon class then weapon, Gogma weapons to compare it with (none, mine, all possible), wanted skills with clickable level pips, priority and remove button, gear switches, "Trouver mon équipement" |
 | Right: build | Wanted skills reached, then seven cards: weapon, five armor pieces, talisman. Each shows its useful skills, "+N autres" (unfolds), and its slots with jewel names. "Voir tous les talents obtenus" lists every skill, level and effect |
 
 Skill types always have a shape and a colour: armor blue circle, weapon red diamond, series yellow hexagon, group purple square.
@@ -56,7 +56,7 @@ Wanted skills, weapon and imported gear are remembered in the browser.
 |---|---|
 | `GET /api/data` | Skills with type and levels, weapons, quest rewards. Loaded once |
 | `GET /api/gear` | The local `data/owned_gear.json`, or nothing when the file is absent (Hugging Face) |
-| `POST /api/solve` | Wanted skills, weapon, optional gear, "only my jewels". Returns the build |
+| `POST /api/solve` | Wanted skills, weapon, optional gear, "only my jewels", Gogma weapons (none, a list of owned ones, or `"all"`). Returns the build |
 
 `POST /api/solve` returns pieces with their skills, each slot with its level, kind and jewel, and the totals per skill. The server assigns jewels to slots, because the solver only returns counts.
 
@@ -68,7 +68,7 @@ Solver changes, nothing else:
 
 ## Own gear
 
-- Input: the JSON written by `tools/wilds_save_export`, pasted or dropped. The format does not change.
+- Input: the JSON written by `tools/wilds_save_export`, pasted or dropped. Gogma weapons are optional in it, so older exports still work.
 - If several hunters are in the file, the user picks one.
 - Checked in the browser for quick feedback, then again on the server: 1 MB maximum, known fields and types, slot levels 1 to 3, bounded list lengths.
 - Unknown talismans are skipped and named in a message, not silently dropped.

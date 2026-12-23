@@ -1,4 +1,4 @@
-//! Export owned talismans and jewels from a Monster Hunter Wilds Steam save.
+//! Export owned talismans, jewels and Gogma weapons from a Monster Hunter Wilds Steam save.
 //!
 //! Usage: wilds-save-export <data001Slot.bin> <steamid64> <assets/mhwilds dir> <out.json>
 //! The assets dir comes from the ree-save-editor release zip (enumsmhwilds.json,
@@ -9,6 +9,7 @@ use ree_lib::save::{SaveFile, SaveOptions, game::Game, types::{Class, FieldValue
 use serde_json::{Value, json};
 
 const LANG_FR: usize = 2;
+const CATEGORY_WEAPON: i64 = 1; // tens digit of Category_Gender
 const CATEGORY_AMULET: i64 = 21; // Category_Gender value of talismans in the equipment box
 
 fn int(v: &FieldValue) -> i64 {
@@ -80,6 +81,21 @@ fn talisman(t: &Text, c: &Class) -> Value {
     out
 }
 
+/// Gogma weapons, with the skill pair as the raw id that data/gogma.json lists.
+fn gogma(t: &Text, c: &Class) -> Option<Value> {
+    let creating = int(field(c, "BonusByCreating"));
+    if int(field(c, "Category_Gender")) / 10 != CATEGORY_WEAPON || creating <= 0 || int(field(c, "FreeVal5")) != 1 {
+        return None;
+    }
+    // the game hides the pair id in the tens digit of each of the three production bonuses
+    let digit = |power: u32| (creating / 10i64.pow(power)) % 10;
+    Some(json!({
+        "weapon_class": t.enum_name("app.WeaponDef.TYPE", int(field(c, "FreeVal0"))),
+        "weapon_id": int(field(c, "FreeVal1")),
+        "skill_type": digit(7) * 100 + digit(4) * 10 + digit(1),
+    }))
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.len() != 5 {
@@ -103,8 +119,9 @@ fn main() {
             .filter(|c| int(field(c, "Num")) > 0)
             .map(|c| { let id = int(field(c, "ID")); json!({ "name": t.jewel(id), "id": id, "count": int(field(c, "Num")) }) })
             .collect();
+        let gogma: Vec<Value> = classes(equip, "_EquipBox").into_iter().filter_map(|c| gogma(&t, c)).collect();
         if !talismans.is_empty() || !jewels.is_empty() {
-            hunters.push(json!({ "save_slot": slot, "talismans": talismans, "jewels": jewels }));
+            hunters.push(json!({ "save_slot": slot, "talismans": talismans, "jewels": jewels, "gogma": gogma }));
         }
     }
     // written to a file, not stdout: ree-lib prints its decryption log to stdout

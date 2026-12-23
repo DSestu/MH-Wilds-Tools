@@ -7,4 +7,5 @@
 !data
 data/*
 !data/*.parquet
+!data/gogma.json
 **/__pycache__

@@ -100,8 +100,8 @@ def _totals(pieces: list[dict]) -> list[dict]:
     ]
 
 
-def build_view(solution: dict, weapon: dict, charms: pl.DataFrame) -> dict:
-    pieces = [_weapon_piece(weapon)]
+def build_view(solution: dict, charms: pl.DataFrame) -> dict:
+    pieces = [_weapon_piece(solution["weapon"])]
     pieces += [_armor_piece(p, solution[p]) for p in ARMOR_PIECES if p in solution]
     if "charm" in solution:
         pieces.append(_charm_piece(solution["charm"], charms))

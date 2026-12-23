@@ -39,7 +39,7 @@ uv run app
 
 Then open <http://localhost:7860>.
 
-To use your own talismans and jewels, copy the file written by `tools/wilds_save_export` to `data/owned_gear.json`, or import it from the "Mon équipement" button.
+To use your own talismans, jewels and Gogma weapons, copy the file written by `tools/wilds_save_export` to `data/owned_gear.json`, or import it from the "Mon équipement" button.
 
 ### Run the tests
 

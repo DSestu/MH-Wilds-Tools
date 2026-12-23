@@ -12,6 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
+from . import gogma
 from .build_view import TALENTS, build_view
 from .owned_gear import load_charms, load_jewel_stock, without_slots
 from .solver import NoBuildFound, all_charms, solve, weapons
@@ -67,6 +68,12 @@ class Jewel(BaseModel):
     count: int = Field(ge=0, le=9999)
 
 
+class GogmaWeapon(BaseModel):
+    weapon_class: Name
+    weapon_id: int
+    skill_type: int
+
+
 class WantedTalent(BaseModel):
     name: Name
     # -1 = as high as possible
@@ -85,6 +92,8 @@ class SolveRequest(BaseModel):
     # None = everything in the game
     talismans: list[Talisman] | None = Field(default=None, max_length=5000)
     jewels: list[Jewel] | None = Field(default=None, max_length=2000)
+    # Gogma weapons to compare with the chosen weapon: owned ones, or every possible one
+    gogma: Literal["all"] | Annotated[list[GogmaWeapon], Field(max_length=5000)] = []
 
 
 app = FastAPI(title="MH Wilds Tools", docs_url=None, redoc_url=None, openapi_url=None)
@@ -152,13 +161,20 @@ def _solve(wanted: SolveRequest, weapon: dict) -> dict:
     stock = None
     if wanted.jewels is not None:
         stock = load_jewel_stock({"jewels": [j.model_dump() for j in wanted.jewels]})
+    if wanted.gogma == "all":
+        gogma_weapons = gogma.possible(weapon["class"])
+    else:
+        gogma_weapons, unknown_count = gogma.owned(
+            weapon["class"], [g.model_dump() for g in wanted.gogma]
+        )
+        ignored += ["Arme Gogma"] * unknown_count
     solution = solve(
-        weapon,
+        [weapon, *gogma_weapons],
         [talent.model_dump() for talent in wanted.talents],
         charms=charms,
         jewel_stock=stock,
     )
-    return build_view(solution, weapon, charms) | {"ignored_talismans": ignored}
+    return build_view(solution, charms) | {"ignored_talismans": ignored}
 
 
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "web", html=True))
