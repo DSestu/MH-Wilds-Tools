@@ -4,20 +4,25 @@ from itertools import pairwise
 from typing import Any, Dict, List
 
 import polars as pl
-from icecream import ic
 from ortools.sat.python import cp_model
 from rich import traceback
 
-from . import owned_gear
+from .owned_gear import without_slots
 
 traceback.install()
 
 armor = pl.read_parquet("data/armor_pieces.parquet")
-# Owned talismans and jewel counts if data/owned_gear.json exists, else all charms and no counts (None)
-charms, jewel_stock = owned_gear.load(pl.read_parquet("data/charms.parquet"))
+all_charms = pl.read_parquet("data/charms.parquet")
 jewels = pl.read_parquet("data/jewels.parquet")
 talents = pl.read_parquet("data/talents.parquet")
 weapons = pl.read_parquet("data/weapons.parquet")
+
+
+MAX_SOLVE_SECONDS = 30
+
+
+class NoBuildFound(Exception):
+    """The solver stopped without any usable build."""
 
 
 @dataclass
@@ -259,7 +264,9 @@ def _calculate_total_armor_jewel_emplacements(
         _vars.jewel_emplacement_sums_total_armor[lvl] = var_jewel_emplacement_sums
 
 
-def _process_charms(model: cp_model.CpModel, _vars: OptimizationVariables) -> None:
+def _process_charms(
+    model: cp_model.CpModel, _vars: OptimizationVariables, charms: pl.DataFrame
+) -> None:
     """
     Process charm data and add constraints to the model.
 
@@ -271,6 +278,7 @@ def _process_charms(model: cp_model.CpModel, _vars: OptimizationVariables) -> No
     Args:
         model: The constraint programming model used for optimization.
         _vars: An instance of OptimizationVariables containing variables for the optimization process.
+        charms: One row per (charm, talent), with the charm's slot counts.
     """
     # Get a sorted list of unique charm names
     unique_charm_name = charms["name"].unique().sort().to_list()
@@ -822,7 +830,8 @@ def _create_objective_function(
 def solve(
     weapon_dict: dict,
     talent_list: list[dict],
-    only_owned_jewels: bool = False,
+    charms: pl.DataFrame | None = None,
+    jewel_stock: dict[str, int] | None = None,
 ) -> dict:
     """
     Solve the armor optimization problem using constraint programming.
@@ -830,7 +839,8 @@ def solve(
     Args:
         weapon_dict: Dictionary containing weapon information including name and jewel slots
         talent_list: List of dictionaries containing talent requirements with weights and target levels
-        only_owned_jewels: Limit jewels to the owned ones and their counts (needs data/owned_gear.json)
+        charms: Usable charms, as built by owned_gear.load_charms (None = all the game's charms)
+        jewel_stock: Usable jewels and their counts (None = no limit)
 
     Returns:
         Dictionary containing the optimal solution with armor pieces, charm, weapon, and jewels
@@ -853,7 +863,10 @@ def solve(
     gear_types = armor["piece"].unique().sort().to_list()
     # Get weapon data
     weapon = (
-        weapons.filter(pl.col("name") == weapon_name)
+        # Some names exist in several classes ("Épée Esperanza")
+        weapons.filter(
+            pl.col("name") == weapon_name, pl.col("class") == weapon_dict["class"]
+        )
         .explode("talents")
         .select(
             "name",
@@ -915,7 +928,11 @@ def solve(
 
     # Add constraints related to the usage of charms and the talent levels inherited from the charms
     # TODO: Separate the variable indicating that the charm is equipped in an other function
-    _process_charms(model=model, _vars=_vars)
+    _process_charms(
+        model=model,
+        _vars=_vars,
+        charms=without_slots(all_charms) if charms is None else charms,
+    )
 
     # Calculate the total jewel emplacement for all armor pieces (and the charm) for each jewel level
     _calculate_total_armor_jewel_emplacements(
@@ -929,7 +946,7 @@ def solve(
     _create_weapon_jewel_slots(model=model, _vars=_vars, weapon=weapon)
 
     # Jewels
-    limit_jewels = only_owned_jewels and jewel_stock is not None
+    limit_jewels = jewel_stock is not None
     unique_jewels_names = all_jewels["jewel_name"].unique().sort().to_list()
     for jewel_name in unique_jewels_names:
         # Optionally keep only owned jewels, at most as many as owned
@@ -1009,18 +1026,18 @@ def solve(
 
     # Solve
     solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = MAX_SOLVE_SECONDS
     status = solver.solve(model)
-
-    solver_statuses = {
-        cp_model.FEASIBLE: "FEASIBLE",
-        cp_model.MODEL_INVALID: "MODEL_INVALID",
-        cp_model.OPTIMAL: "OPTIMAL",
-        cp_model.INFEASIBLE: "INFEASIBLE",
-        cp_model.UNKNOWN: "UNKNOWN",
-    }
+    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        raise NoBuildFound(solver.status_name(status))
 
     # Parse solution in a dictionnary
-    solution = {"jewels": {}, "weapon": weapon.to_dicts()[0]["name"]}
+    solution = {
+        "jewels": {},
+        "weapon": weapon.to_dicts()[0]["name"],
+        "optimal": status == cp_model.OPTIMAL,
+        "score": int(solver.objective_value),
+    }
     for gear_type, var_dict in _vars.use_armor_piece_booleans.items():
         for name, var in var_dict.items():
             if solver.value(var) == 1:

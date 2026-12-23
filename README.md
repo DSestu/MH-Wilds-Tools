@@ -3,9 +3,8 @@ title: MH Wilds Armor Optimizer
 emoji: 🎮
 colorFrom: gray
 colorTo: red
-sdk: gradio
-sdk_version: 5.20.1
-app_file: app.py
+sdk: docker
+app_port: 7860
 pinned: false
 short_description: Armor optimization tool for Monster Hunter Wilds
 ---
@@ -34,8 +33,27 @@ Check here [the installation instructions.](https://docs.astral.sh/uv/getting-st
 
 ### Run the app
 
-```{bash}
+```bash
 uv run app
+```
+
+Then open <http://localhost:7860>.
+
+To use your own talismans and jewels, copy the file written by `tools/wilds_save_export` to `data/owned_gear.json`, or import it from the "Mon équipement" button.
+
+### Run the tests
+
+```bash
+uv run pytest
+```
+
+### Run with Docker
+
+This is what the Hugging Face Space runs.
+
+```bash
+docker build -t mh-wilds-tools .
+docker run -p 7860:7860 mh-wilds-tools
 ```
 
 ### Run the scraper CLI
@@ -45,12 +63,10 @@ uv run scraper
 scrape all # or specific dataset
 ```
 
-Note: The `requirements.txt` file is just for Hugging face space setup.
-
 ## How It Works ⚙️
 
 1. Select your desired skills
-2. Set skill priorities (1-10)
+2. Set a target level and a priority for each skill
 3. Choose your weapon
 4. Get optimal armor combinations
 

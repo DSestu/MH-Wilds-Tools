@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MH Wilds Tools</title>
+    <meta name="description" content="Trouvez le meilleur équipement Monster Hunter Wilds pour les talents que vous voulez." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1 22 7v10l-10 6-10-6V7z' fill='%23f5a524'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <h1>MH Wilds Tools</h1>
+      <nav aria-label="Pages">
+        <a href="#equipement" data-page="equipement">Équipement</a>
+        <a href="#quetes" data-page="quetes">Récompenses de quêtes</a>
+      </nav>
+      <button type="button" class="ghost" id="help-open">Aide</button>
+      <span id="gear-status" class="dim"></span>
+      <button type="button" class="ghost" id="gear-open">Mon équipement</button>
+    </header>
+
+    <main id="equipement" class="workspace">
+      <section class="explorer" id="explorer" aria-labelledby="explorer-title">
+        <div class="explorer-head">
+          <h2 id="explorer-title">Explorer les talents</h2>
+          <button type="button" class="ghost phone-only" id="explorer-close">Fermer</button>
+        </div>
+        <input type="search" id="search" placeholder="Nom ou effet d’un talent" aria-label="Rechercher un talent par nom ou par effet" />
+        <p id="search-status" class="dim" role="status"></p>
+        <div id="drawers"></div>
+      </section>
+
+      <section class="wanted" aria-labelledby="wanted-title">
+        <h2 id="wanted-title">Talents voulus</h2>
+        <button type="button" class="ghost phone-only" id="explorer-open">Explorer les talents</button>
+        <fieldset class="weapon">
+          <legend>Arme</legend>
+          <select id="weapon-class" aria-label="Type d’arme"></select>
+          <select id="weapon-name" aria-label="Arme"></select>
+          <p id="weapon-info" class="dim"></p>
+        </fieldset>
+        <ul id="wanted-list"></ul>
+        <div id="gear-switches">
+          <label class="switch"><input type="checkbox" id="only-talismans" /> Seulement mes talismans</label>
+          <label class="switch"><input type="checkbox" id="only-jewels" /> Seulement mes joyaux</label>
+        </div>
+        <button type="button" class="primary" id="solve">Trouver mon équipement</button>
+      </section>
+
+      <section class="build" aria-label="Équipement proposé">
+        <div id="message" role="alert"></div>
+        <div id="build" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <main id="quetes" class="quests" hidden>
+      <h2>Récompenses de quêtes</h2>
+      <input type="search" id="quest-search" placeholder="Objet ou quête" aria-label="Rechercher un objet ou une quête" />
+      <p id="quest-status" class="dim" role="status"></p>
+      <table>
+        <thead><tr><th>Objet</th><th class="num">Quantité</th><th>Quête</th></tr></thead>
+        <tbody id="quest-rows"></tbody>
+      </table>
+    </main>
+
+    <dialog id="gear-dialog" aria-labelledby="gear-title">
+      <h2 id="gear-title">Mon équipement</h2>
+      <p>Chargez le fichier de vos talismans et joyaux pour n’utiliser que ce que vous possédez.</p>
+      <p class="dim">
+        Ce fichier est créé par
+        <a href="https://github.com/DSestu/MH-Wilds-Tools/tree/main/tools/wilds_save_export" target="_blank" rel="noopener">l’exporteur de sauvegarde</a>.
+        Il reste dans votre navigateur et n’est envoyé que le temps d’une recherche.
+      </p>
+      <label class="drop" id="drop">
+        Déposez le fichier ici ou choisissez-le
+        <input type="file" id="gear-file" accept=".json,application/json" />
+      </label>
+      <label for="gear-text">Ou collez son contenu</label>
+      <textarea id="gear-text" rows="4" spellcheck="false"></textarea>
+      <label id="hunter-field" hidden>Chasseur <select id="hunter"></select></label>
+      <p id="gear-message" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="ghost" id="gear-remove">Retirer mon équipement</button>
+        <button type="button" class="ghost" data-close>Fermer</button>
+        <button type="button" class="primary" id="gear-save">Utiliser cet équipement</button>
+      </div>
+    </dialog>
+
+    <dialog id="help-dialog" aria-labelledby="help-title">
+      <h2 id="help-title">Aide</h2>
+      <ol>
+        <li>Ajoutez des talents depuis l’explorateur.</li>
+        <li>Réglez le niveau voulu et la priorité de chacun, puis choisissez votre arme.</li>
+        <li>Cliquez sur « Trouver mon équipement ».</li>
+      </ol>
+      <h3>Comment l’équipement est choisi</h3>
+      <p>L’outil compare toutes les combinaisons et retient, dans cet ordre :</p>
+      <ol>
+        <li>le plus de points dans vos talents voulus, les plus prioritaires d’abord ;</li>
+        <li>le plus d’emplacements de joyaux libres, les plus grands d’abord ;</li>
+        <li>le plus de talents supplémentaires.</li>
+      </ol>
+      <p>Si vous demandez trop de talents, certains n’atteindront pas le niveau voulu. Augmentez la priorité de ceux qui comptent le plus.</p>
+      <p>Pour combiner deux bonus de série, limitez chacun à 2 pièces.</p>
+      <div class="actions"><button type="button" class="ghost" data-close>Fermer</button></div>
+    </dialog>
+  </body>
+</html>

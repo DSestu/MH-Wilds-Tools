@@ -1,452 +1,172 @@
-import gradio as gr
+"""Web server: game data, solver and static interface."""
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Annotated, Literal
+
 import polars as pl
+import uvicorn
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, ValidationError
 
-from .display import (
-    generate_markdown_for_jewels,
-    generate_markdown_from_solution,
-)
-from .solver import jewel_stock, solve
+from .build_view import TALENTS, build_view
+from .owned_gear import load_charms, load_jewel_stock, without_slots
+from .solver import NoBuildFound, all_charms, solve, weapons
 
-quests_parquet_path = "data/quests.parquet"
-quests_dataframe = (
-    pl.read_parquet(quests_parquet_path)
+OWNED_GEAR_PATH = Path("data/owned_gear.json")
+MAX_BODY_BYTES = 1_000_000
+WEAPONS = {(w["class"], w["name"]): w for w in weapons.to_dicts()}
+
+GAME_DATA = {
+    "talents": [
+        {k: t[k] for k in ("name", "group", "description", "levels")}
+        for t in sorted(TALENTS.values(), key=lambda t: t["name"])
+    ],
+    "weapons": [
+        {
+            "class": w["class"],
+            "name": w["name"],
+            "raw": w["raw"],
+            "affinity": w["affinity"],
+            "slots": [i for i in (3, 2, 1) for _ in range(w["jewels"][str(i)])],
+            "skills": [{"name": t["name"], "level": t["lvl"]} for t in w["talents"]],
+        }
+        for w in WEAPONS.values()
+    ],
+    "quests": pl.read_parquet("data/quests.parquet")
     .unique()
-    .sort("item", "quantity", descending=[False, True])
-)
+    .sort("item", "quantity", "name", descending=[False, True, False])
+    .to_dicts(),
+}
 
-armor = pl.read_parquet("data/armor_pieces.parquet")
-charms = pl.read_parquet("data/charms.parquet")
-jewels = pl.read_parquet("data/jewels.parquet")
-talents = pl.read_parquet("data/talents.parquet")
-weapons = pl.read_parquet("data/weapons.parquet")
-unique_talents = talents["name"].unique().sort().to_list()
+Name = Annotated[str, Field(min_length=1, max_length=100)]
 
 
-def quest_rewards() -> None:
-    gr.Markdown("# Liste des récompenses de quêtes")
+class Skill(BaseModel):
+    name: Name
+    level: int = Field(ge=1, le=10)
 
-    gr_quest_reward_filter_dropdown = gr.Dropdown(
-        choices=[(none_value := "0_None")]
-        + quests_dataframe["item"].unique().sort().to_list(),
-        interactive=True,
-        label="Filtre de récompense",
-        value=none_value,
+
+class Slot(BaseModel):
+    type: Literal["armor", "weapon"]
+    level: int = Field(ge=1, le=3)
+
+
+class Talisman(BaseModel):
+    name: Name
+    random: bool
+    skills: list[Skill] = Field(default=[], max_length=5)
+    slots: list[Slot] = Field(default=[], max_length=5)
+
+
+class Jewel(BaseModel):
+    name: Name
+    count: int = Field(ge=0, le=9999)
+
+
+class WantedTalent(BaseModel):
+    name: Name
+    # -1 = as high as possible
+    target_level: int = Field(ge=-1, le=10)
+    weight: int = Field(ge=1, le=3)
+
+
+class WeaponChoice(BaseModel):
+    weapon_class: Name
+    name: Name
+
+
+class SolveRequest(BaseModel):
+    weapon: WeaponChoice
+    talents: list[WantedTalent] = Field(min_length=1, max_length=30)
+    # None = everything in the game
+    talismans: list[Talisman] | None = Field(default=None, max_length=5000)
+    jewels: list[Jewel] | None = Field(default=None, max_length=2000)
+
+
+app = FastAPI(title="MH Wilds Tools", docs_url=None, redoc_url=None, openapi_url=None)
+_one_solve_at_a_time = asyncio.Lock()
+
+
+@app.get("/api/data")
+def get_data() -> dict:
+    return GAME_DATA
+
+
+@app.get("/api/gear")
+def get_local_gear() -> dict | None:
+    """Gear exported on this computer. The file never ships with the public app."""
+    if not OWNED_GEAR_PATH.exists():
+        return None
+    return json.loads(OWNED_GEAR_PATH.read_text(encoding="utf-8"))
+
+
+async def _read_request(request: Request) -> SolveRequest:
+    body = b""
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_BODY_BYTES:
+            raise HTTPException(413, "Le fichier d’équipement dépasse 1 Mo.")
+    try:
+        return SolveRequest.model_validate_json(body)
+    except ValidationError as error:
+        where = ".".join(str(part) for part in error.errors()[0]["loc"])
+        raise HTTPException(
+            422, f"Demande refusée : valeur incorrecte dans « {where or 'JSON'} »."
+        ) from None
+
+
+@app.post("/api/solve")
+async def post_solve(request: Request) -> dict:
+    wanted = await _read_request(request)
+    weapon = WEAPONS.get((wanted.weapon.weapon_class, wanted.weapon.name))
+    if weapon is None:
+        raise HTTPException(422, f"Arme inconnue : {wanted.weapon.name}.")
+    for talent in wanted.talents:
+        if talent.name not in TALENTS:
+            raise HTTPException(422, f"Talent inconnu : {talent.name}.")
+    async with _one_solve_at_a_time:
+        try:
+            return await run_in_threadpool(_solve, wanted, weapon)
+        except NoBuildFound:
+            raise HTTPException(
+                504,
+                "Aucun équipement trouvé à temps. Retirez un talent, puis réessayez.",
+            ) from None
+
+
+def _solve(wanted: SolveRequest, weapon: dict) -> dict:
+    charms, ignored = without_slots(all_charms), []
+    if wanted.talismans is not None:
+        usable = []
+        for talisman in wanted.talismans:
+            if all(s.name in TALENTS for s in talisman.skills):
+                usable.append(talisman.model_dump())
+            else:
+                ignored.append(talisman.name)
+        charms, unknown = load_charms(all_charms, {"talismans": usable})
+        ignored += unknown
+    stock = None
+    if wanted.jewels is not None:
+        stock = load_jewel_stock({"jewels": [j.model_dump() for j in wanted.jewels]})
+    solution = solve(
+        weapon,
+        [talent.model_dump() for talent in wanted.talents],
+        charms=charms,
+        jewel_stock=stock,
     )
-    gr_quests_dataframe = gr.DataFrame(quests_dataframe)
-
-    gr_quest_reward_filter_dropdown.change(
-        fn=lambda quest_reward_filter: quests_dataframe.filter(
-            pl.col("item") == quest_reward_filter
-        )
-        if quest_reward_filter != none_value
-        else quests_dataframe,
-        inputs=gr_quest_reward_filter_dropdown,
-        outputs=gr_quests_dataframe,
-    )
+    return build_view(solution, weapon, charms) | {"ignored_talismans": ignored}
 
 
-def build_solver() -> None:
-    gr.Markdown(open("./optimized_header.md", mode="r", encoding="utf-8").read())
-    talents_state = gr.State([])
-    solution = gr.State({})
-
-    with gr.Accordion(
-        "Tous les talents: Cliquer sur une ligne rajoute le talent aux souhaits",
-        open=True,
-    ):
-        talent_type_radio = gr.Radio(
-            label="Type",
-            choices=["Tout", "Equip", "Group", "Series", "Weapon"],
-            value="Tout",
-        )
-        fulltext_search = gr.Text(label="Recherche")
-        talent_dataframe_display = gr.DataFrame(
-            talents
-            #
-            .explode("levels")
-            .select(
-                pl.col("name").alias("Talent"),
-                pl.col("levels").struct.field("lvl").alias("Niveau"),
-                pl.col("levels").struct.field("description").alias("Détail"),
-                pl.col("description").alias("Description"),
-            )
-            .sort("Talent", "Niveau"),
-            interactive=False,
-        )
-
-        talent_type_radio.change(
-            lambda talent_type, text: talents.filter(pl.col("group") == talent_type)
-            .explode("levels")
-            .select(
-                pl.col("name").alias("Talent"),
-                pl.col("levels").struct.field("lvl").alias("Niveau"),
-                pl.col("levels").struct.field("description").alias("Détail"),
-                pl.col("description").alias("Description"),
-            )
-            .filter(
-                (
-                    pl.col("Talent")
-                    .str.to_lowercase()
-                    .str.replace(" ", "")
-                    .str.contains(text)
-                )
-                | (
-                    pl.col("Détail")
-                    .str.to_lowercase()
-                    .str.replace(" ", "")
-                    .str.contains(text)
-                )
-                | (
-                    pl.col("Description")
-                    .str.to_lowercase()
-                    .str.replace(" ", "")
-                    .str.contains(text)
-                )
-            )
-            .sort("Talent", "Niveau")
-            if talent_type != "Tout"
-            else talents.explode("levels")
-            .select(
-                pl.col("group").alias("Type"),
-                pl.col("name").alias("Talent"),
-                pl.col("levels").struct.field("lvl").alias("Niveau"),
-                pl.col("levels").struct.field("description").alias("Détail"),
-                pl.col("description").alias("Description"),
-            )
-            .filter(
-                (
-                    pl.col("Talent")
-                    .str.to_lowercase()
-                    .str.replace(" ", "")
-                    .str.contains(text)
-                )
-                | (
-                    pl.col("Détail")
-                    .str.to_lowercase()
-                    .str.replace(" ", "")
-                    .str.contains(text)
-                )
-                | (
-                    pl.col("Description")
-                    .str.to_lowercase()
-                    .str.replace(" ", "")
-                    .str.contains(text)
-                )
-            )
-            .sort("Type", "Talent", "Niveau"),
-            inputs=[talent_type_radio, fulltext_search],
-            outputs=talent_dataframe_display,
-        )
-        fulltext_search.change(
-            lambda talent_type, text: talents.filter(pl.col("group") == talent_type)
-            .explode("levels")
-            .select(
-                pl.col("name").alias("Talent"),
-                pl.col("levels").struct.field("lvl").alias("Niveau"),
-                pl.col("levels").struct.field("description").alias("Détail"),
-                pl.col("description").alias("Description"),
-            )
-            .filter(
-                (
-                    pl.col("Talent")
-                    .str.to_lowercase()
-                    .str.replace(" ", "")
-                    .str.contains(text)
-                )
-                | (
-                    pl.col("Détail")
-                    .str.to_lowercase()
-                    .str.replace(" ", "")
-                    .str.contains(text)
-                )
-                | (
-                    pl.col("Description")
-                    .str.to_lowercase()
-                    .str.replace(" ", "")
-                    .str.contains(text)
-                )
-            )
-            .sort("Talent", "Niveau")
-            if talent_type != "Tout"
-            else talents.explode("levels")
-            .select(
-                pl.col("group").alias("Type"),
-                pl.col("name").alias("Talent"),
-                pl.col("levels").struct.field("lvl").alias("Niveau"),
-                pl.col("levels").struct.field("description").alias("Détail"),
-                pl.col("description").alias("Description"),
-            )
-            .filter(
-                (
-                    pl.col("Talent")
-                    .str.to_lowercase()
-                    .str.replace(" ", "")
-                    .str.contains(text)
-                )
-                | (
-                    pl.col("Détail")
-                    .str.to_lowercase()
-                    .str.replace(" ", "")
-                    .str.contains(text)
-                )
-                | (
-                    pl.col("Description")
-                    .str.to_lowercase()
-                    .str.replace(" ", "")
-                    .str.contains(text)
-                )
-            )
-            .sort("Type", "Talent", "Niveau"),
-            inputs=[talent_type_radio, fulltext_search],
-            outputs=talent_dataframe_display,
-        )
-
-    gr.Markdown("# Talents")
-    talents_dropdown = gr.Dropdown(
-        choices=unique_talents,
-        label="Selectionner des talents",
-        interactive=True,
-        value=None,
-    )
-
-    def add_task(tasks, selected_task):
-        if selected_task:
-            return tasks + [
-                {"name": selected_task, "weight": 1, "target_level": -1}
-            ], None
-        return tasks, None
-
-    # Add a callback to add a talent when clicking on the dataframe
-    def add_task_from_dataframe(tasks, df, event: gr.SelectData):
-        row = df.iloc[event.index[0]]
-        return tasks + [{"name": row["Talent"], "weight": 1, "target_level": -1}]
-
-    # Add task from dataframe click
-    talent_dataframe_display.select(
-        add_task_from_dataframe,
-        inputs=[talents_state, talent_dataframe_display],
-        outputs=talents_state,
-    )
-
-    # Add task from dropdown change
-    talents_dropdown.change(
-        add_task, [talents_state, talents_dropdown], [talents_state, talents_dropdown]
-    )
-
-    @gr.render(inputs=talents_state)
-    def render_talent_list(task_list: list[dict]) -> None:
-        # Display header with number of talents
-        gr.Markdown(f"### Talents ({len(task_list)})")
-
-        # Iterate through each talent in the list
-        for task in task_list:
-            with gr.Row():
-                # Display talent name (non-interactive)
-                gr.Textbox(
-                    task["name"],
-                    label="Talent",
-                )
-
-                # Input for target level (-1 means max level)
-                target_level_input = gr.Number(
-                    value=task["target_level"],
-                    label="Niveau (-1 = max)",
-                    interactive=True,
-                )
-
-                # Input for priority weight
-                weight_input = gr.Number(
-                    value=task["weight"],
-                    label="Priorité (Haute valeur = priorité + haute)",
-                    interactive=True,
-                )
-
-                # Update target level when changed
-                target_level_input.change(
-                    lambda new_value, tasks, task=task: [
-                        t.update({"target_level": new_value}) or t
-                        for t in tasks
-                        if t is task
-                    ][0]
-                    and tasks,
-                    inputs=[target_level_input, talents_state],
-                    outputs=talents_state,
-                )
-
-                # Update weight when changed
-                weight_input.change(
-                    lambda new_value, tasks, task=task: [
-                        t.update({"weight": new_value}) or t for t in tasks if t is task
-                    ][0]
-                    and tasks,
-                    inputs=[weight_input, talents_state],
-                    outputs=talents_state,
-                )
-
-                # Delete button and handler
-                delete_btn = gr.Button("Retirer", scale=0, variant="stop")
-
-                def delete(task=task):
-                    task_list.remove(task)
-                    return task_list
-
-                delete_btn.click(delete, None, [talents_state])
-
-    gr.Markdown("# Armes")
-    # Get the first weapon type from sorted unique weapon classes
-    default_weapon_type = weapons["class"].unique().sort().to_list()[0]
-
-    # Get the first weapon name from the filtered and sorted weapons of the default type
-    default_weapon = (
-        weapons.filter(pl.col("class") == default_weapon_type)["name"]
-        .unique()
-        .sort()
-        .to_list()[0]
-    )
-
-    # Get the complete weapon data dictionary for the default weapon
-    default_weapon_data = weapons.filter(pl.col("name") == default_weapon).to_dicts()[0]
-
-    # Initialize the weapon state with the default weapon data
-    selected_weapon = gr.State(default_weapon_data)
-    with gr.Row():
-        dropdown_weapon_type = gr.Dropdown(
-            choices=(c := weapons["class"].unique().sort().to_list()),
-            label="Type d'arme",
-            value=c[0],
-            interactive=True,
-        )
-        dropdown_selected_weapon = gr.Dropdown(
-            choices=(
-                choices := weapons.filter(pl.col("class") == c[0])["name"]
-                .unique()
-                .sort()
-                .to_list()
-            ),
-            label="Weapons",
-            value=choices[0],
-        )
-        dropdown_weapon_type.change(
-            lambda weapon_type: gr.update(
-                choices=(
-                    c := weapons.filter(pl.col("class") == weapon_type)["name"]
-                    .unique()
-                    .sort()
-                    .to_list()
-                ),
-                value=c[0],
-            ),
-            inputs=dropdown_weapon_type,
-            outputs=[dropdown_selected_weapon],
-        )
-
-    dropdown_selected_weapon.change(
-        lambda selected_weapon: weapons.filter(
-            pl.col("name") == selected_weapon
-        ).to_dicts()[0],
-        inputs=dropdown_selected_weapon,
-        outputs=selected_weapon,
-    )
-
-    only_owned_jewels = gr.Checkbox(
-        label="Limiter aux joyaux possédés",
-        value=False,
-        visible=jewel_stock is not None,
-    )
-    solve_button = gr.Button("Optimiser", variant="primary")
-    solve_button.click(
-        solve, [selected_weapon, talents_state, only_owned_jewels], solution
-    )
-
-    with gr.Row():
-        titles = []
-        for armor_piece in ["Tête", "Torse", "Bras", "Taille", "Jambes"]:
-            var = gr.State(armor_piece)
-            with gr.Column():
-                titles.append(gr.Markdown(f"## {armor_piece}"))
-                solution.change(
-                    lambda x, var_armor_piece: f"## {x[var_armor_piece]}",
-                    inputs=[solution, var],
-                    outputs=titles[-1],
-                )
-
-                var_piece = gr.State()
-                solution.change(
-                    lambda x, var_armor_piece: armor.filter(
-                        pl.col("name") == x[var_armor_piece]
-                    ),
-                    inputs=[solution, var],
-                    outputs=var_piece,
-                )
-                markdown_talent_list = gr.Markdown()
-                var_piece.change(
-                    lambda x: "\n\n".join(
-                        [
-                            row["talent_name"] + " +" + str(row["talent_level"])
-                            for row in x.sort(
-                                ["talent_level", "talent_name"],
-                                descending=[True, False],
-                            ).to_dicts()
-                        ]
-                    ),
-                    inputs=var_piece,
-                    outputs=markdown_talent_list,
-                )
-
-                markdown_jewel_list = gr.Markdown()
-                var_piece.change(
-                    lambda x: "\n\n".join(
-                        [
-                            f"- Jewel {i}: "
-                            + (
-                                str(
-                                    x.sort(
-                                        ["talent_level", "talent_name"],
-                                        descending=[True, False],
-                                    ).to_dicts()[0][f"jewel_{i}"]
-                                )
-                            )
-                            for i in range(1, 4)
-                            if x.sort(
-                                ["talent_level", "talent_name"],
-                                descending=[True, False],
-                            ).to_dicts()[0][f"jewel_{i}"]
-                            != 0
-                        ]
-                    ),
-                    inputs=var_piece,
-                    outputs=markdown_jewel_list,
-                )
-
-    gr.Markdown("---")
-    with gr.Row():
-        solution_jewel_markdown_armor = gr.Markdown()
-        solution_jewel_markdown_weapon = gr.Markdown()
-    solution_markdown = gr.Markdown()
-
-    solution.change(
-        generate_markdown_for_jewels,
-        inputs=solution,
-        outputs=[solution_jewel_markdown_armor, solution_jewel_markdown_weapon],
-    )
-
-    solution.change(
-        generate_markdown_from_solution, inputs=solution, outputs=solution_markdown
-    )
+app.mount("/", StaticFiles(directory=Path(__file__).parent / "web", html=True))
 
 
-with gr.Blocks() as demo:
-    gr.Markdown("# Monster hunter Wilds tools")
-    with gr.Tab("Optimization d'équipements"):
-        build_solver()
-    with gr.Tab("Liste des récompenses de quêtes"):
-        quest_rewards()
-
-
-def main():
-    demo.launch(
-        debug=True,
-    )
+def main() -> None:
+    print("MH Wilds Tools : http://localhost:7860")
+    uvicorn.run(app, host="127.0.0.1", port=7860, log_level="warning")
 
 
 if __name__ == "__main__":
