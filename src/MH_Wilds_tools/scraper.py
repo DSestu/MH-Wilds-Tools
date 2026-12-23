@@ -5,6 +5,7 @@ import os
 import pathlib
 from typing import Callable
 
+import httpx
 import polars as pl
 from pydoll.browser.chrome import Chrome
 from pydoll.browser.options import Options
@@ -16,6 +17,7 @@ from tqdm import tqdm
 SCRAPE_CHUNK_PAGES = 10
 HEADLESS = False
 ROOT_URL = "https://mhwilds.kiranico.com"
+CHARMS_API_URL = "https://wilds.mhdb.io/fr/charms"
 
 repo_path = pathlib.Path(__file__).parent.parent.parent
 
@@ -334,75 +336,19 @@ async def scrape_all_armors() -> None:
     armor_pieces.write_parquet(os.path.join(repo_path, "data", "armor_pieces.parquet"))
 
 
-async def extract_charm_row_data(charm_element: WebElement) -> dict[str, str]:
-    charm_name = await charm_element.find_element(By.TAG_NAME, "a")
-    charm_name = await charm_name.get_element_text()
-    charm_href = (await charm_element.find_element(By.TAG_NAME, "a")).get_attribute(
-        "href"
-    )
-    return {"name": charm_name, "href": charm_href}
-
-
-async def extract_charm_data(
-    browser,
-    root_url: str,
-    charm_element: dict[str, str],
-) -> dict[str, str]:
-    page = await browser.get_page()
-    await page.go_to(f"{root_url}{charm_element['href']}")
-
-    talent_table = await page.find_element(By.TAG_NAME, "tbody")
-    talents = await talent_table.find_elements(By.TAG_NAME, "tr")
-
-    charm_talents = []
-    for talent in talents:
-        name, lvl, desc = await talent.find_elements(By.TAG_NAME, "td")
-        name = await name.get_element_text()
-        lvl = await lvl.get_element_text()
-        desc = await desc.get_element_text()
-
-        lvl = int(lvl.replace("Lv", "").strip())
-        charm_talents.append({"name": name, "lvl": lvl})
-    charm_element["talents"] = charm_talents
-    await page.close()
-    return charm_element
-
-
 async def get_all_charms() -> None:
-    async with Chrome(options=get_options(headless=HEADLESS)) as browser:
-        charms_url = f"{ROOT_URL}/fr/data/charms"
-
-        await browser.start()
-        page = await browser.get_page()
-        await page.go_to(url=charms_url)
-
-        scroll_element = await page.find_element(By.TAG_NAME, "table")
-        charm_elements = await scroll_element.find_elements(By.TAG_NAME, "tr")
-
-        all_charms = await asyncio.gather(
-            *[extract_charm_row_data(charm_element) for charm_element in charm_elements]
-        )
-
-        all_charm_data = await parallel_scrap(
-            extract_charm_data,
-            browser=browser,
-            root_url=ROOT_URL,
-            chunk_iterator=all_charms,
-            chunk_key="charm_element",
-            max_concurrent=SCRAPE_CHUNK_PAGES,
-        )
-
-    charms_data = (
-        pl.DataFrame(all_charm_data)
-        #
-        .explode("talents")
-        .with_columns(
-            pl.col("talents").struct.field("name").alias("talent_name"),
-            pl.col("talents").struct.field("lvl").alias("talent_lvl"),
-        )
-        .drop("talents")
-        .sort(pl.all())
-    )
+    # Plain JSON API rather than kiranico, which lacks some level III charms
+    response = httpx.get(CHARMS_API_URL, timeout=30).raise_for_status()
+    charms_data = pl.DataFrame(
+        {
+            "name": rank["name"],
+            "talent_name": skill["skill"]["name"],
+            "talent_lvl": skill["level"],
+        }
+        for charm in response.json()
+        for rank in charm["ranks"]
+        for skill in rank["skills"]
+    ).sort(pl.all())
     charms_data.write_parquet(os.path.join(repo_path, "data", "charms.parquet"))
 
 
