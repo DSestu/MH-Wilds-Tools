@@ -2,6 +2,7 @@ import { $, TYPES, el, lineIcon, slotIcon, typeIcon } from "./dom.js";
 import { markAdded, setupExplorer } from "./explorer.js";
 import { loadLocalGear, setupGearDialog } from "./gear.js";
 import { setupQuests } from "./quests.js";
+import { setupSaved } from "./saved.js";
 import { setupSets } from "./sets.js";
 
 const STORAGE_KEY = "mh-wilds-tools";
@@ -37,8 +38,9 @@ const EXAMPLE = {
 
 let talents; // Map name -> skill
 let weapons;
-let result = null; // { build, request, wanted } of the last search, plus the set's name if it is a loaded set
+let result = null; // { build, request, wanted } of the last search, plus a title if it was loaded
 let solving = false;
+let refreshSaved = () => {};
 let state = {
   wanted: [], // { name, target_level (-1 = max), weight }
   weapon: { ...EXAMPLE.weapon },
@@ -91,6 +93,7 @@ function changed() {
   save();
   $("solve").disabled = solving || !state.wanted.length;
   markAdded(new Set(state.wanted.map((w) => w.name)));
+  refreshSaved();
   if (result) $("build").classList.toggle("stale", JSON.stringify(buildRequest()) !== result.request);
 }
 
@@ -285,10 +288,63 @@ function loadSet({ name, weapon, build }) {
     .map((s) => ({ name: s.name, target_level: s.level === maxLevel(s.name) ? -1 : s.level, weight: 2 }));
   renderWeapon();
   renderWanted();
-  result = { build, request: JSON.stringify(buildRequest()), wanted: structuredClone(state.wanted), set: name || "Sans nom" };
+  result = { build, request: JSON.stringify(buildRequest()), wanted: structuredClone(state.wanted), title: `Votre set « ${name || "Sans nom"} »` };
   $("message").textContent = "";
   renderBuild();
   changed();
+}
+
+/* Saved skill lists and builds */
+
+const countSkills = (wanted) => `${wanted.length} talent${wanted.length > 1 ? "s" : ""}`;
+
+function loadWanted(wanted) {
+  state.wanted = structuredClone(wanted.filter((w) => talents.has(w.name)));
+  renderWanted();
+  if (document.body.classList.contains("exploring")) openExplorer(false);
+}
+
+function loadBuild({ name, weapon, wanted, build }) {
+  if (findWeapon(weapon)) state.weapon = structuredClone(weapon);
+  renderWeapon();
+  loadWanted(wanted);
+  // A skill gone from the game data cannot be drawn
+  const known = (skill) => talents.has(skill.name);
+  const shown = {
+    ...build,
+    totals: build.totals.filter(known),
+    pieces: build.pieces.map((piece) => ({ ...piece, skills: piece.skills.filter(known) })),
+  };
+  result = { build: shown, request: JSON.stringify(buildRequest()), wanted: structuredClone(state.wanted), title: `Votre équipement « ${name} »` };
+  $("message").textContent = "";
+  renderBuild();
+  changed();
+  if (matchMedia("(max-width: 900px)").matches) $("build").scrollIntoView();
+}
+
+function setupSavedDrawers() {
+  const refreshers = [
+    setupSaved({
+      kind: "skills",
+      title: "Mes listes de talents",
+      icon: "M5 3h7M5 7h7M5 11h7M2 3h.5M2 7h.5M2 11h.5",
+      empty: "Aucun talent voulu",
+      current: () => (state.wanted.length ? { wanted: state.wanted } : null),
+      describe: ({ wanted }) => countSkills(wanted),
+      onPick: ({ wanted }) => loadWanted(wanted),
+    }),
+    setupSaved({
+      kind: "builds",
+      title: "Mes équipements",
+      icon: "M7 1.5l4.5 1.5v4c0 3-2 4.8-4.5 5.5-2.5-.7-4.5-2.5-4.5-5.5V3z",
+      empty: "Aucune recherche",
+      // The build with the settings that gave it, even if they changed since
+      current: () => result && { weapon: JSON.parse(result.request).weapon, wanted: result.wanted, build: result.build },
+      describe: ({ build, wanted }) => `${build.pieces[0]?.name ?? "Vide"}, ${countSkills(wanted)}`,
+      onPick: loadBuild,
+    }),
+  ];
+  refreshSaved = () => refreshers.forEach((refresh) => refresh());
 }
 
 /* Build */
@@ -381,7 +437,7 @@ function totalsTable(totals) {
 }
 
 function renderBuild() {
-  const { build, wanted, set } = result;
+  const { build, wanted, title } = result;
   const totals = new Map(build.totals.map((t) => [t.name, t]));
   const names = new Set(wanted.map((w) => w.name));
   const reached = wanted.filter((w) => (totals.get(w.name)?.points ?? 0) >= goal(w)).length;
@@ -390,7 +446,7 @@ function renderBuild() {
   const ignored = [...new Set(build.ignored_talismans)];
   $("build").replaceChildren(
     el("p", { className: "stale-note" }, "Vos réglages ont changé. Relancez la recherche pour mettre à jour cet équipement."),
-    el("h2", {}, set ? `Votre set « ${set} »` : reached === wanted.length ? "Tous vos talents sont atteints" : `${reached} talent${reached > 1 ? "s" : ""} sur ${wanted.length} atteint${reached > 1 ? "s" : ""}`),
+    el("h2", {}, title ?? (reached === wanted.length ? "Tous vos talents sont atteints" : `${reached} talent${reached > 1 ? "s" : ""} sur ${wanted.length} atteint${reached > 1 ? "s" : ""}`)),
     el("p", { className: "dim" }, `${slots.length - free} joyaux posés, ${free} emplacement${free > 1 ? "s" : ""} libre${free > 1 ? "s" : ""}`),
     reachedList(wanted, totals),
     build.optimal
@@ -509,6 +565,7 @@ async function start() {
   weapons = data.weapons;
   restore();
   setupExplorer(data.talents, addTalent);
+  setupSavedDrawers();
   setupQuests(data.quests);
   setupWeapon();
   setupGear();

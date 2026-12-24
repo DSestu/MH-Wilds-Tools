@@ -51,7 +51,9 @@ Skill types always have a shape and a colour: armor blue circle, weapon red diam
 
 **Saved sets:** "Partir d’un de mes sets" (shown when the gear file has sets) lists them with weapon and active skills, searchable on all three. "Charger" sets the weapon and one wanted skill per active skill, at its current level and priority Moyenne, and shows the set in the build area as the starting point.
 
-Wanted skills, weapon and imported gear are remembered in the browser.
+**Saved lists and builds:** two drawers under the skill ones, "Mes listes de talents" and "Mes équipements". Each saves the current one under a name (the same name replaces it), loads one on click, and removes one after confirmation. A saved build keeps its weapon, wanted skills and pieces, and shows again without a search.
+
+Wanted skills, weapon, imported gear, saved lists and builds are remembered in the browser.
 
 ## API
 

@@ -80,6 +80,13 @@ summary > .line-icon { transition: rotate 0.15s ease-out; }
 .skill-name[aria-expanded="true"] .line-icon { rotate: 90deg; }
 .add { padding: 0.2rem 0.6rem; font-size: 0.8125rem; }
 .add:disabled { border-color: transparent; color: var(--dim); cursor: default; }
+.saved-title { margin: 1.25rem 0 0.75rem; }
+.saved-icon { line-height: 0; color: var(--accent); }
+.saved-icon .line-icon { width: 1.2rem; height: 1.2rem; stroke-width: 1.5; }
+.saved-form { display: flex; gap: 0.5rem; padding: 0.3rem 0.6rem 0.6rem; }
+.saved-form input { flex: 1; min-width: 0; background: var(--well); border: 1px solid var(--edge); padding: 0.35rem 0.6rem; }
+.saved-message:not(:empty) { padding: 0 0.75rem 0.6rem; }
+.saved-form ~ ul .dim { display: block; }
 .skill-details { background: var(--well); padding: 0.6rem 0.9rem 0.8rem; font-size: 0.8125rem; }
 .skill-details dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.75rem; margin-top: 0.5rem; }
 .skill-details dt { font-weight: 700; white-space: nowrap; }
